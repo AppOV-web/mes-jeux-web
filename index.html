@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<title>Mes jeux</title>
+<meta name="claude:search" content="Mes jeux : une salle de jeux personnelle dans le navigateur. On y lance Mimi et Bibi, un shoot'em up tout mignon en 3D vue de dessus pour un ou deux joueurs, avec deux niveaux, des boss chats, une intro et une fin. Ciel bleu, îles sucrées, arcs-en-ciel. D'autres jeux peuvent s'y ajouter.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ciel:#3b74ee;--nuit:#2b1c5c;--rose:#e0407f;--creme:#fff6ec}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#8fe08c;color:var(--nuit);font:17px/1.5 Fredoka,"Trebuchet MS",sans-serif;overflow-x:clip}
+button{font:600 22px/1 Fredoka,"Trebuchet MS",sans-serif;border:0;border-radius:99px;cursor:pointer;min-height:44px}
+button:focus-visible{outline:4px solid var(--nuit);outline-offset:3px}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.jeu{position:relative;min-height:100vh;display:grid;align-content:space-between;background:var(--ciel) 50% 42%/cover no-repeat;padding:22px clamp(16px,4vw,48px) clamp(18px,4vw,40px)}
+h1{font-size:28px;font-weight:600;color:#fff;text-shadow:0 2px 0 var(--nuit)}
+.carte{background:var(--creme);border-radius:28px;padding:22px 26px;display:grid;grid-template-columns:1fr auto;gap:6px 28px;align-items:center;max-width:900px;width:100%;margin-inline:auto}
+.carte h2{font-size:clamp(34px,6vw,50px);line-height:1.05;font-weight:600;color:var(--rose)}
+.carte .touches{font-size:15px}
+.carte button{background:var(--rose);color:#fff;padding:20px 38px;grid-column:2;grid-row:1/4}
+.carte button:hover{background:#c32d69}
+@media(max-width:600px){.carte{grid-template-columns:1fr}.carte button{grid-column:1;grid-row:auto;margin-top:8px}}
+</style>
+<main id="liste"></main>
+<style>
+#scene{position:fixed;inset:0;background:#21184f;z-index:5}
+#canvas{display:block;width:100%;height:100%;outline:0}
+#attente{position:absolute;inset:0;display:grid;place-content:center;gap:16px;text-align:center;color:#fff;padding:24px;background:#21184f}
+#attente p{font-size:24px;font-weight:500}
+#barre{width:min(320px,70vw);height:18px;border-radius:9px;background:#fff3;overflow:hidden;margin:auto}
+#barre i{display:block;height:100%;width:0;background:#ff8fb8;border-radius:9px}
+#outils{position:absolute;left:10px;bottom:10px;display:flex;gap:8px}
+#outils button{font-size:15px;font-weight:500;padding:0 16px;background:#fff6eccc;color:var(--nuit)}
+</style>
+<section id="scene" hidden aria-label="Jeu en cours">
+ <canvas id="canvas" tabindex="0">Ton navigateur ne peut pas afficher le jeu.</canvas>
+ <div id="attente"><p id="message">Chargement…</p><div id="barre"><i></i></div></div>
+ <div id="outils"><button id="retour">Quitter</button><button id="plein">Plein écran</button></div>
+</section>
+<script>
+{
+// POUR AJOUTER UN JEU : exporter le .pck depuis Godot 4.5 (Web, sans threads), le renommer en .bin dans jeux/ et noter sa taille en octets,
+// mettre une image dans images/, puis ajouter une ligne ici.
+const VERSION='2';   // a augmenter quand un fichier change
+const JEUX=[
+ {id:'mimi-et-bibi',nom:'Mimi et Bibi',texte:'Aide Mimi et Bibi à retrouver les étoiles emportées par deux chats très joueurs.',
+  touches:'Mimi : ZQSD et Espace, bombe E. Bibi : flèches et Entrée, bombe Retour arrière. Il faut un clavier.',octets:5968272}
+];
+const WASM=38057390, MOTEUR={url:'moteur/godot-wasm.bin',octets:9256779};
+const $=i=>document.getElementById(i), liste=$('liste');
+for(const j of JEUX){
+ const s=document.createElement('section');s.className='jeu';s.style.backgroundImage=`url(images/${j.id}.jpg)`;
+ const t=document.createElement('h1');t.textContent=liste.children.length?'':'Mes jeux';
+ const c=document.createElement('div');c.className='carte';
+ const h=document.createElement('h2');h.textContent=j.nom;
+ const p=document.createElement('p');p.textContent=j.texte;
+ const k=document.createElement('p');k.className='touches';k.textContent=j.touches;
+ const b=document.createElement('button');b.textContent='Jouer';b.id='jouer-'+j.id;b.onclick=()=>lancer(j);
+ c.append(h,p,k,b);s.append(t,c);liste.append(s);
+}
+// Téléchargements : lancés dès l'ouverture de la page, puis gardés par le navigateur pour les visites suivantes.
+const vrai=window.fetch.bind(window), prises={};
+let montrer=null;
+const cache=async()=>{try{return await caches.open('mes-jeux-'+VERSION)}catch{return null}};
+function prendre(url,octets){
+ return prises[url]??=(()=>{
+  const p={recu:0,octets};
+  p.fini=(async()=>{
+   const c=await cache(), u=new URL(url,location.href).href+'?v='+VERSION;
+   let r=c?await c.match(u).catch(()=>null):null;
+   const garde=!!r;
+   r??=await vrai(url);
+   if(!r.ok)throw Error(url+' : '+r.status);
+   const l=r.body.getReader(), m=[];
+   for(;;){const{done,value}=await l.read();if(done)break;m.push(value);p.recu+=value.length;montrer?.()}
+   const b=new Blob(m);
+   if(c&&!garde)c.put(u,new Response(b)).catch(()=>{});
+   return b;
+  })();
+  p.fini.catch(()=>{delete prises[url]});
+  return p;
+ })();
+}
+const moteur=()=>prendre(MOTEUR.url,MOTEUR.octets), donnees=j=>prendre(`jeux/${j.id}.bin`,j.octets);
+// Le moteur Godot demande ses fichiers par fetch : on lui donne ceux déjà reçus (le .wasm est compressé en gzip).
+window.fetch=async(u,o)=>{
+ const n=String(u&&u.url||u);
+ if(n.endsWith('godot.wasm'))return new Response((await moteur().fini).stream().pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'application/wasm'}});
+ const j=JEUX.find(j=>n.endsWith(j.id+'.pck'));
+ if(j)return new Response(await donnees(j).fini);
+ return vrai(u,o);
+};
+const rate=e=>{console.error(e);$('barre').hidden=true;$('attente').hidden=false;$('message').textContent="Le jeu n'a pas pu démarrer. Recharge la page, ou essaie avec Chrome. ("+(e&&e.message||e)+')'};
+let charge;
+const script=()=>charge??=new Promise((r,x)=>{const s=document.createElement('script');s.src='moteur/godot.js';s.onload=r;s.onerror=()=>x(Error('moteur introuvable'));document.head.append(s)});
+async function lancer(j){
+ $('scene').hidden=false;liste.hidden=true;$('canvas').focus();
+ try{
+  const p=[moteur(),donnees(j)];
+  montrer=()=>{const q=Math.min(100,Math.round(p.reduce((s,x)=>s+x.recu,0)/p.reduce((s,x)=>s+x.octets,0)*100));
+   $('barre').firstElementChild.style.width=q+'%';$('message').textContent=q<100?`Chargement… ${q} %`:'Décollage…'};
+  montrer();
+  await Promise.all([script(),...p.map(x=>x.fini)]);
+  const pck=`jeux/${j.id}.pck`;
+  const m=new Engine({args:[],canvasResizePolicy:2,executable:'moteur/godot',mainPack:pck,focusCanvas:true,gdextensionLibs:[],
+   fileSizes:{[pck]:j.octets,'moteur/godot.wasm':WASM},canvas:$('canvas'),ensureCrossOriginIsolationHeaders:false});
+  await m.startGame({});
+  $('attente').hidden=true;$('canvas').focus();
+ }catch(e){rate(e)}
+}
+script().catch(()=>{});moteur();donnees(JEUX[0]);
+$('retour').onclick=()=>location.reload();
+$('plein').onclick=()=>{const f=document.fullscreenElement?document.exitFullscreen():$('scene').requestFullscreen?.();f?.catch?.(()=>{});$('canvas').focus()};
+}
+</script>
+</body></html>
