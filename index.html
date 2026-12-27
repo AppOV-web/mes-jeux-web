@@ -17,19 +17,34 @@ h1,h2,p{margin:0}
 </style></head><body>
 <style>
 html{background:#8fcbff}body{background:linear-gradient(#3b74ee,#8fcbff 700px)}
-main{position:relative;min-height:100vh;display:grid;align-content:center;justify-items:center;gap:clamp(20px,4vh,40px);padding:32px clamp(16px,4vw,48px) 90px;overflow:hidden}
+main{position:relative;min-height:100vh;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:clamp(10px,2.5vh,32px);padding:clamp(14px,3vh,32px) clamp(16px,4vw,48px) 74px;overflow:hidden}
 main::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-190px;height:260px;border-radius:50%;background:#8fe08c}
-h1{font-size:clamp(46px,9vw,84px);line-height:1;font-weight:600;color:#ffd9ea;-webkit-text-stroke:14px var(--rose);paint-order:stroke fill;text-align:center}
-#liste{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:28px;width:100%;max-width:1100px}
-.jeu{flex:0 1 420px;display:flex;flex-direction:column;padding:0;border-radius:30px;overflow:hidden;background:var(--creme);color:var(--nuit);text-align:center;font-weight:400;border:6px solid #fff;transition:transform .15s}
-button.jeu:hover{transform:translateY(-6px)}
-.image{height:270px;background:50% 44%/165%;display:grid;align-items:start;justify-items:center;padding-top:16px}
+h1{font-size:clamp(40px,min(9vw,9vh),84px);line-height:1;font-weight:600;color:#ffd9ea;-webkit-text-stroke:14px var(--rose);paint-order:stroke fill;text-align:center}
+#carrousel{--l:min(420px,80vw);position:relative;z-index:1;width:100%;max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#liste{position:relative;display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:10px calc(50% - var(--l)/2);-webkit-mask-image:linear-gradient(90deg,#0000,#000 8%,#000 92%,#0000);mask-image:linear-gradient(90deg,#0000,#000 8%,#000 92%,#0000)}
+#liste::-webkit-scrollbar{display:none}
+.fleche{position:absolute;top:calc(50% - 46px);width:52px;height:52px;background:#fff;color:var(--rose);font-size:34px;box-shadow:0 4px 14px #2b1c5c40}
+#avant{left:max(-8px,calc(50% - var(--l)/2 - 66px))}#apres{right:max(-8px,calc(50% - var(--l)/2 - 66px))}
+#points{display:flex;justify-content:center}
+#points button{width:36px;background:none;display:grid;place-items:center;padding:0}
+#points button::before{content:"";width:14px;height:14px;border-radius:99px;background:#fff;opacity:.6;transition:width .2s,opacity .2s}
+#points button[aria-current=true]::before{width:28px;opacity:1;background:var(--rose)}
+.jeu{flex:0 0 var(--l);scroll-snap-align:center;display:flex;flex-direction:column;padding:0;border-radius:30px;overflow:hidden;background:var(--creme);color:var(--nuit);text-align:center;font-weight:400;border:6px solid #fff;transition:transform .2s,opacity .2s}
+.jeu:not(.actif){transform:scale(.9);opacity:.65;cursor:pointer}
+button.jeu.actif:hover{transform:translateY(-6px)}
+.image{height:clamp(150px,calc(100vh - 462px),270px);background:50% 44%/165%;display:grid;align-items:start;justify-items:center;padding-top:16px}
 .titre{font-size:44px;line-height:1.05;font-weight:600;color:#ffd9ea;-webkit-text-stroke:10px var(--rose);paint-order:stroke fill}
 .infos{padding:16px 20px 20px;display:grid;gap:12px;font-size:17px;line-height:1.4;flex:1;align-content:space-between}
 .go{background:var(--rose);color:#fff;border-radius:99px;padding:15px;font-size:22px;font-weight:600;line-height:1}
 .bientot{background:#ffffff66;border-style:dashed;color:var(--nuit);min-height:200px;justify-content:center;font-size:24px;font-weight:500}
 </style>
-<main><h1>Mes jeux</h1><div id="liste"></div></main>
+<main><h1>Mes jeux</h1>
+<div id="carrousel" role="region" aria-roledescription="carrousel" aria-label="Choix du jeu">
+ <div id="liste"></div>
+ <button type="button" class="fleche" id="avant" aria-label="Jeu précédent">‹</button>
+ <button type="button" class="fleche" id="apres" aria-label="Jeu suivant">›</button>
+ <div id="points"></div>
+</div></main>
 <style>
 #scene{position:fixed;inset:0;background:#21184f;z-index:5}
 #canvas{display:block;width:100%;height:100%;outline:0}
@@ -77,6 +92,37 @@ for(const j of JEUX){
  r.append(i,f);liste.append(r);
 }
 liste.append(el('div','jeu bientot','Prochain jeu bientôt'));
+// Carrousel : flèches, points, glissement au doigt et flèches du clavier. Les cartes ajoutées plus haut y entrent toutes seules.
+{
+ const cartes=[...liste.children];
+ let actif=0, vise=null;
+ const place=c=>Math.max(0,Math.min(liste.scrollWidth-liste.clientWidth,c.offsetLeft-(liste.clientWidth-c.offsetWidth)/2));
+ const marquer=n=>{actif=n;cartes.forEach((c,i)=>{c.classList.toggle('actif',i===n);$('points').children[i].setAttribute('aria-current',i===n)})};
+ const aller=(n,doux=true)=>{
+  n=(n+cartes.length)%cartes.length;marquer(n);vise=place(cartes[n]);
+  liste.scrollTo({left:vise,behavior:doux&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'});
+ };
+ cartes.forEach((c,i)=>{
+  const p=el('button','');p.type='button';p.setAttribute('aria-label',`Jeu ${i+1} sur ${cartes.length}`);p.onclick=()=>aller(i);$('points').append(p);
+  c.addEventListener('focus',()=>{if(c.matches(':focus-visible'))aller(i)});
+ });
+ // un clic sur une carte de côté la ramène au centre, sans lancer le jeu
+ liste.addEventListener('click',e=>{const i=cartes.indexOf(e.target.closest('.jeu'));if(i>=0&&i!==actif){e.preventDefault();e.stopPropagation();aller(i)}},true);
+ liste.addEventListener('scroll',()=>{
+  if(vise!==null){if(Math.abs(liste.scrollLeft-vise)<2)vise=null;return}
+  const ecart=c=>Math.abs(place(c)-liste.scrollLeft);
+  marquer(cartes.reduce((m,c,i)=>ecart(c)<ecart(cartes[m])?i:m,0));
+ },{passive:true});
+ for(const t of ['pointerdown','wheel','touchstart'])liste.addEventListener(t,()=>{vise=null},{passive:true});
+ $('avant').onclick=()=>aller(actif-1);$('apres').onclick=()=>aller(actif+1);
+ addEventListener('keydown',e=>{
+  if(document.querySelector('main').hidden||e.altKey||e.ctrlKey||e.metaKey||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
+  e.preventDefault();aller(actif+(e.key==='ArrowRight'?1:-1));
+  if(cartes.includes(document.activeElement))cartes[actif].focus({preventScroll:true});
+ });
+ addEventListener('resize',()=>{if(!document.querySelector('main').hidden)aller(actif,false)});
+ aller(0,false);
+}
 // Téléchargements : lancés dès l'ouverture de la page, puis gardés par le navigateur pour les visites suivantes.
 const vrai=window.fetch.bind(window), prises={};
 let montrer=null;
