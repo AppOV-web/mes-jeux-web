@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>Mes jeux</title>
-<meta name="claude:search" content="Mes jeux : une salle de jeux personnelle dans le navigateur. Un menu de vignettes sur fond de ciel : on y lance Mimi et Bibi, un shoot'em up tout mignon en 3D vue de dessus pour un ou deux joueurs, avec deux niveaux, des boss chats, une intro et une fin. D'autres jeux peuvent s'y ajouter.">
+<meta name="claude:search" content="Mes jeux : une salle de jeux personnelle dans le navigateur. Un menu de vignettes sur fond de ciel : on y lance Mimi et Bibi, un shoot'em up tout mignon en 3D vue de dessus pour un ou deux joueurs, avec deux niveaux, des boss chats, une intro et une fin ; et Grand Bruit, un beat'em up 3D nantais. D'autres jeux peuvent s'y ajouter.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -39,6 +39,7 @@ button.jeu:hover{transform:translateY(-6px)}
 #barre i{display:block;height:100%;width:0;background:#ff8fb8;border-radius:9px}
 #outils{position:absolute;left:10px;bottom:10px;display:flex;gap:8px}
 #outils button{font-size:15px;font-weight:500;padding:0 16px;background:#fff6eccc;color:var(--nuit)}
+.grand-bruit #outils{opacity:0;transition:opacity .25s}.grand-bruit.souris #outils,.grand-bruit #outils:has(:focus-visible){opacity:1}
 </style>
 <section id="scene" hidden aria-label="Jeu en cours">
  <canvas id="canvas" tabindex="0">Ton navigateur ne peut pas afficher le jeu.</canvas>
@@ -49,17 +50,21 @@ button.jeu:hover{transform:translateY(-6px)}
 {
 // POUR AJOUTER UN JEU : exporter le .pck depuis Godot 4.5 (Web, sans threads), le renommer en .bin dans jeux/ et noter sa taille en octets,
 // mettre une image dans images/, puis ajouter une ligne ici.
+// Gros jeu : le .bin peut être compressé en gzip (octets = taille compressée, pck = taille du .pck), et une suite (jeux/<id>-suite.bin, gzip aussi)
+// peut arriver pendant la partie : la page la dépose dans /suite.pck, et le jeu la charge avec ProjectSettings.load_resource_pack.
 const VERSION='2';   // a augmenter quand un fichier change
 const JEUX=[
  {id:'mimi-et-bibi',nom:'Mimi et Bibi',texte:'Retrouve les étoiles emportées par deux chats très joueurs. 1 ou 2 joueurs, au clavier.',
-  octets:5968272}
+  octets:5968272},
+ {id:'grand-bruit',nom:'Grand Bruit',texte:"La team de Nantes contre BigPig, à coups de poing, de pied et de basses. 1 ou 2 joueurs, au clavier ou à la manette.",
+  logo:true,cadre:'50% 60%/cover',depart:'Balance terminée…',octets:22494810,pck:35590252,suite:{octets:25419640}}
 ];
 const WASM=38057390, MOTEUR={url:'moteur/godot-wasm.bin',octets:9256779};
 const $=i=>document.getElementById(i), liste=$('liste');
 const el=(b,c,x='')=>{const e=document.createElement(b);e.className=c;e.textContent=x;return e};
 for(const j of JEUX){
  const c=el('button','jeu');c.id='jouer-'+j.id;c.onclick=()=>lancer(j);
- const i=el('span','image');i.style.backgroundImage=`url(images/${j.id}.jpg)`;i.append(el('span','titre',j.nom));
+ const i=el('span','image');if(j.cadre)i.style.background=j.cadre;i.style.backgroundImage=`url(images/${j.id}.jpg)`;if(j.logo)c.setAttribute('aria-label',j.nom+'. '+j.texte+' Jouer');else i.append(el('span','titre',j.nom));
  const f=el('span','infos');f.append(el('span','',j.texte),el('span','go','Jouer'));
  c.append(i,f);liste.append(c);
 }
@@ -87,34 +92,48 @@ function prendre(url,octets){
   return p;
  })();
 }
+const degonfle=b=>b.stream().pipeThrough(new DecompressionStream('gzip'));
 const moteur=()=>prendre(MOTEUR.url,MOTEUR.octets), donnees=j=>prendre(`jeux/${j.id}.bin`,j.octets);
 // Le moteur Godot demande ses fichiers par fetch : on lui donne ceux déjà reçus (le .wasm est compressé en gzip).
 window.fetch=async(u,o)=>{
  const n=String(u&&u.url||u);
- if(n.endsWith('godot.wasm'))return new Response((await moteur().fini).stream().pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'application/wasm'}});
+ if(n.endsWith('godot.wasm'))return new Response(degonfle(await moteur().fini),{headers:{'Content-Type':'application/wasm'}});
  const j=JEUX.find(j=>n.endsWith(j.id+'.pck'));
- if(j)return new Response(await donnees(j).fini);
+ if(j)return new Response(j.pck?degonfle(await donnees(j).fini):await donnees(j).fini);
  return vrai(u,o);
 };
 const rate=e=>{console.error(e);$('barre').hidden=true;$('attente').hidden=false;$('message').textContent="Le jeu n'a pas pu démarrer. Recharge la page, ou essaie avec Chrome. ("+(e&&e.message||e)+')'};
 let charge;
 const script=()=>charge??=new Promise((r,x)=>{const s=document.createElement('script');s.src='moteur/godot.js';s.onload=r;s.onerror=()=>x(Error('moteur introuvable'));document.head.append(s)});
 async function lancer(j){
- $('scene').hidden=false;document.querySelector('main').hidden=true;$('canvas').focus();
+ $('scene').hidden=false;$('scene').className=j.id;bouge();document.querySelector('main').hidden=true;$('canvas').focus();
  try{
   const p=[moteur(),donnees(j)];
   montrer=()=>{const q=Math.min(100,Math.round(p.reduce((s,x)=>s+x.recu,0)/p.reduce((s,x)=>s+x.octets,0)*100));
-   $('barre').firstElementChild.style.width=q+'%';$('message').textContent=q<100?`Chargement… ${q} %`:'Décollage…'};
+   $('barre').firstElementChild.style.width=q+'%';$('message').textContent=q<100?`Chargement… ${q} %`:j.depart||'Décollage…'};
   montrer();
   await Promise.all([script(),...p.map(x=>x.fini)]);
   const pck=`jeux/${j.id}.pck`;
   const m=new Engine({args:[],canvasResizePolicy:2,executable:'moteur/godot',mainPack:pck,focusCanvas:true,gdextensionLibs:[],
-   fileSizes:{[pck]:j.octets,'moteur/godot.wasm':WASM},canvas:$('canvas'),ensureCrossOriginIsolationHeaders:false});
+   fileSizes:{[pck]:j.pck||j.octets,'moteur/godot.wasm':WASM},canvas:$('canvas'),ensureCrossOriginIsolationHeaders:false});
   await m.startGame({});
   $('attente').hidden=true;$('canvas').focus();
+  if(j.suite)suite(m,j);
  }catch(e){rate(e)}
 }
+// Suite d'un gros jeu : téléchargée pendant qu'on joue. Le jeu lit window.suitePct pour afficher l'avancement s'il doit l'attendre.
+async function suite(m,j){
+ for(let essai=0;;essai++)try{
+  const p=prendre(`jeux/${j.id}-suite.bin`,j.suite.octets);
+  montrer=()=>{window.suitePct=Math.min(99,Math.floor(p.recu/p.octets*100))};
+  const b=await new Response(degonfle(await p.fini)).arrayBuffer();
+  m.copyToFS('/suite.pck',b);window.suitePct=100;return;
+ }catch(e){console.warn('suite',e);await new Promise(r=>setTimeout(r,Math.min(15000,2000*(essai+1))))}
+}
 script().catch(()=>{});moteur();donnees(JEUX[0]);
+// Grand Bruit a du texte en bas de l'écran : les boutons ne s'affichent que quand la souris (ou le doigt) bouge.
+let repos;const bouge=()=>{const s=$('scene');s.classList.add('souris');clearTimeout(repos);repos=setTimeout(()=>s.classList.remove('souris'),2500)};
+$('scene').addEventListener('pointermove',bouge);$('scene').addEventListener('pointerdown',bouge);
 $('retour').onclick=()=>location.reload();
 $('plein').onclick=()=>{const f=document.fullscreenElement?document.exitFullscreen():$('scene').requestFullscreen?.();f?.catch?.(()=>{});$('canvas').focus()};
 }
