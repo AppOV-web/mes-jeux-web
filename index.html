@@ -52,14 +52,14 @@ button.jeu:hover{transform:translateY(-6px)}
 // mettre une image dans images/, puis ajouter une ligne ici.
 // Gros jeu : le .bin peut être compressé en gzip (octets = taille compressée, pck = taille du .pck), et une suite (jeux/<id>-suite.bin, gzip aussi)
 // peut arriver pendant la partie : la page la dépose dans /suite.pck, et le jeu la charge avec ProjectSettings.load_resource_pack.
-const VERSION='2';   // a augmenter quand un fichier change
+const VERSION='3';   // a augmenter quand un fichier change
 const JEUX=[
  {id:'mimi-et-bibi',nom:'Mimi et Bibi',texte:'Retrouve les étoiles emportées par deux chats très joueurs. 1 ou 2 joueurs, au clavier.',
   octets:5968272},
  {id:'grand-bruit',nom:'Grand Bruit',texte:"La team de Nantes contre BigPig, à coups de poing, de pied et de basses. 1 ou 2 joueurs, au clavier ou à la manette.",
-  logo:true,cadre:'50% 60%/cover',depart:'Balance terminée…',octets:22494810,pck:35590252,suite:{octets:25419640}}
+  logo:true,cadre:'50% 60%/cover',depart:'Balance terminée…',fichier:'jeux/grand-bruit-v3.bin',octets:14892816,pck:35590252,suite:{fichier:'jeux/grand-bruit-suite-v3.bin',octets:17444872}}
 ];
-const WASM=38057390, MOTEUR={url:'moteur/godot-wasm.bin',octets:9256779};
+const WASM=38057390, MOTEUR={url:'moteur/godot-wasm-v3.bin',octets:6178056};
 const $=i=>document.getElementById(i), liste=$('liste');
 const el=(b,c,x='')=>{const e=document.createElement(b);e.className=c;e.textContent=x;return e};
 for(const j of JEUX){
@@ -75,12 +75,12 @@ let montrer=null;
 const cache=async()=>{try{return await caches.open('mes-jeux-'+VERSION)}catch{return null}};
 function prendre(url,octets){
  return prises[url]??=(()=>{
-  const p={recu:0,octets};
+  const p={recu:0,octets,stop:new AbortController()};
   p.fini=(async()=>{
    const c=await cache(), u=new URL(url,location.href).href+'?v='+VERSION;
    let r=c?await c.match(u).catch(()=>null):null;
    const garde=!!r;
-   r??=await vrai(url);
+   r??=await vrai(url,{signal:p.stop.signal});
    if(!r.ok)throw Error(url+' : '+r.status);
    const l=r.body.getReader(), m=[];
    for(;;){const{done,value}=await l.read();if(done)break;m.push(value);p.recu+=value.length;montrer?.()}
@@ -92,9 +92,9 @@ function prendre(url,octets){
   return p;
  })();
 }
-const degonfle=b=>b.stream().pipeThrough(new DecompressionStream('gzip'));
-const moteur=()=>prendre(MOTEUR.url,MOTEUR.octets), donnees=j=>prendre(`jeux/${j.id}.bin`,j.octets);
-// Le moteur Godot demande ses fichiers par fetch : on lui donne ceux déjà reçus (le .wasm est compressé en gzip).
+const degonfle=b=>new self['xz-decompress'].XzReadableStream(b.stream());   // fichiers compressés avec : xz --check=crc32 --lzma2=preset=9e,dict=16MiB
+const moteur=()=>prendre(MOTEUR.url,MOTEUR.octets), donnees=j=>prendre(j.fichier||`jeux/${j.id}.bin`,j.octets);
+// Le moteur Godot demande ses fichiers par fetch : on lui donne ceux déjà reçus (le moteur et les gros jeux sont compressés en xz).
 window.fetch=async(u,o)=>{
  const n=String(u&&u.url||u);
  if(n.endsWith('godot.wasm'))return new Response(degonfle(await moteur().fini),{headers:{'Content-Type':'application/wasm'}});
@@ -104,11 +104,14 @@ window.fetch=async(u,o)=>{
 };
 const rate=e=>{console.error(e);$('barre').hidden=true;$('attente').hidden=false;$('message').textContent="Le jeu n'a pas pu démarrer. Recharge la page, ou essaie avec Chrome. ("+(e&&e.message||e)+')'};
 let charge;
-const script=()=>charge??=new Promise((r,x)=>{const s=document.createElement('script');s.src='moteur/godot.js';s.onload=r;s.onerror=()=>x(Error('moteur introuvable'));document.head.append(s)});
+const un=u=>new Promise((r,x)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=()=>x(Error(u+' introuvable'));document.head.append(s)});
+const script=()=>charge??=Promise.all([un('moteur/xz.js'),un('moteur/godot.js')]);
 async function lancer(j){
+ choisi=true;
  $('scene').hidden=false;$('scene').className=j.id;bouge();document.querySelector('main').hidden=true;$('canvas').focus();
  try{
   const p=[moteur(),donnees(j)];
+  for(const x of Object.values(prises))if(!p.includes(x))x.stop.abort();   // toute la connexion pour le jeu choisi
   montrer=()=>{const q=Math.min(100,Math.round(p.reduce((s,x)=>s+x.recu,0)/p.reduce((s,x)=>s+x.octets,0)*100));
    $('barre').firstElementChild.style.width=q+'%';$('message').textContent=q<100?`Chargement… ${q} %`:j.depart||'Décollage…'};
   montrer();
@@ -124,13 +127,17 @@ async function lancer(j){
 // Suite d'un gros jeu : téléchargée pendant qu'on joue. Le jeu lit window.suitePct pour afficher l'avancement s'il doit l'attendre.
 async function suite(m,j){
  for(let essai=0;;essai++)try{
-  const p=prendre(`jeux/${j.id}-suite.bin`,j.suite.octets);
+  const p=prendre(j.suite.fichier,j.suite.octets);
   montrer=()=>{window.suitePct=Math.min(99,Math.floor(p.recu/p.octets*100))};
   const b=await new Response(degonfle(await p.fini)).arrayBuffer();
   m.copyToFS('/suite.pck',b);window.suitePct=100;return;
  }catch(e){console.warn('suite',e);await new Promise(r=>setTimeout(r,Math.min(15000,2000*(essai+1))))}
 }
-script().catch(()=>{});moteur();donnees(JEUX[0]);
+script().catch(()=>{});
+// Pendant qu'on regarde le menu : le moteur, puis les jeux l'un après l'autre. On s'arrête dès qu'un jeu est choisi.
+let choisi=false;
+(async()=>{moteur();for(const j of JEUX){if(choisi)return;await donnees(j).fini}})().catch(()=>{});
+self.caches?.keys?.().then(l=>l.forEach(n=>{if(n.startsWith('mes-jeux-')&&n!=='mes-jeux-'+VERSION)caches.delete(n)})).catch(()=>{});
 // Grand Bruit a du texte en bas de l'écran : les boutons ne s'affichent que quand la souris (ou le doigt) bouge.
 let repos;const bouge=()=>{const s=$('scene');s.classList.add('souris');clearTimeout(repos);repos=setTimeout(()=>s.classList.remove('souris'),2500)};
 $('scene').addEventListener('pointermove',bouge);$('scene').addEventListener('pointerdown',bouge);
