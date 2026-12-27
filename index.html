@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>Mes jeux</title>
-<meta name="claude:search" content="Mes jeux : une salle de jeux personnelle dans le navigateur. On y lance Mimi et Bibi, un shoot'em up tout mignon en 3D vue de dessus pour un ou deux joueurs, avec deux niveaux, des boss chats, une intro et une fin. Ciel bleu, îles sucrées, arcs-en-ciel. D'autres jeux peuvent s'y ajouter.">
+<meta name="claude:search" content="Mes jeux : une salle de jeux personnelle dans le navigateur. Un menu de vignettes sur fond de ciel : on y lance Mimi et Bibi, un shoot'em up tout mignon en 3D vue de dessus pour un ou deux joueurs, avec deux niveaux, des boss chats, une intro et une fin. D'autres jeux peuvent s'y ajouter.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -16,16 +16,20 @@ h1,h2,p{margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-.jeu{position:relative;min-height:100vh;display:grid;align-content:space-between;background:var(--ciel) 50% 42%/cover no-repeat;padding:22px clamp(16px,4vw,48px) clamp(18px,4vw,40px)}
-h1{font-size:28px;font-weight:600;color:#fff;text-shadow:0 2px 0 var(--nuit)}
-.carte{background:var(--creme);border-radius:28px;padding:22px 26px;display:grid;grid-template-columns:1fr auto;gap:6px 28px;align-items:center;max-width:900px;width:100%;margin-inline:auto}
-.carte h2{font-size:clamp(34px,6vw,50px);line-height:1.05;font-weight:600;color:var(--rose)}
-.carte .touches{font-size:15px}
-.carte button{background:var(--rose);color:#fff;padding:20px 38px;grid-column:2;grid-row:1/4}
-.carte button:hover{background:#c32d69}
-@media(max-width:600px){.carte{grid-template-columns:1fr}.carte button{grid-column:1;grid-row:auto;margin-top:8px}}
+html{background:#8fcbff}body{background:linear-gradient(#3b74ee,#8fcbff 700px)}
+main{position:relative;min-height:100vh;display:grid;align-content:center;justify-items:center;gap:clamp(20px,4vh,40px);padding:32px clamp(16px,4vw,48px) 90px;overflow:hidden}
+main::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-190px;height:260px;border-radius:50%;background:#8fe08c}
+h1{font-size:clamp(46px,9vw,84px);line-height:1;font-weight:600;color:#ffd9ea;-webkit-text-stroke:14px var(--rose);paint-order:stroke fill;text-align:center}
+#liste{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:28px;width:100%;max-width:1100px}
+.jeu{flex:0 1 420px;display:flex;flex-direction:column;padding:0;border-radius:30px;overflow:hidden;background:var(--creme);color:var(--nuit);text-align:center;font-weight:400;border:6px solid #fff;transition:transform .15s}
+button.jeu:hover{transform:translateY(-6px)}
+.image{height:270px;background:50% 44%/165%;display:grid;align-items:start;justify-items:center;padding-top:16px}
+.titre{font-size:44px;line-height:1.05;font-weight:600;color:#ffd9ea;-webkit-text-stroke:10px var(--rose);paint-order:stroke fill}
+.infos{padding:16px 20px 20px;display:grid;gap:12px;font-size:17px;line-height:1.4;flex:1;align-content:space-between}
+.go{background:var(--rose);color:#fff;border-radius:99px;padding:15px;font-size:22px;font-weight:600;line-height:1}
+.bientot{background:#ffffff66;border-style:dashed;color:var(--nuit);min-height:200px;justify-content:center;font-size:24px;font-weight:500}
 </style>
-<main id="liste"></main>
+<main><h1>Mes jeux</h1><div id="liste"></div></main>
 <style>
 #scene{position:fixed;inset:0;background:#21184f;z-index:5}
 #canvas{display:block;width:100%;height:100%;outline:0}
@@ -47,21 +51,19 @@ h1{font-size:28px;font-weight:600;color:#fff;text-shadow:0 2px 0 var(--nuit)}
 // mettre une image dans images/, puis ajouter une ligne ici.
 const VERSION='2';   // a augmenter quand un fichier change
 const JEUX=[
- {id:'mimi-et-bibi',nom:'Mimi et Bibi',texte:'Aide Mimi et Bibi à retrouver les étoiles emportées par deux chats très joueurs.',
-  touches:'Mimi : ZQSD et Espace, bombe E. Bibi : flèches et Entrée, bombe Retour arrière. Il faut un clavier.',octets:5968272}
+ {id:'mimi-et-bibi',nom:'Mimi et Bibi',texte:'Retrouve les étoiles emportées par deux chats très joueurs. 1 ou 2 joueurs, au clavier.',
+  octets:5968272}
 ];
 const WASM=38057390, MOTEUR={url:'moteur/godot-wasm.bin',octets:9256779};
 const $=i=>document.getElementById(i), liste=$('liste');
+const el=(b,c,x='')=>{const e=document.createElement(b);e.className=c;e.textContent=x;return e};
 for(const j of JEUX){
- const s=document.createElement('section');s.className='jeu';s.style.backgroundImage=`url(images/${j.id}.jpg)`;
- const t=document.createElement('h1');t.textContent=liste.children.length?'':'Mes jeux';
- const c=document.createElement('div');c.className='carte';
- const h=document.createElement('h2');h.textContent=j.nom;
- const p=document.createElement('p');p.textContent=j.texte;
- const k=document.createElement('p');k.className='touches';k.textContent=j.touches;
- const b=document.createElement('button');b.textContent='Jouer';b.id='jouer-'+j.id;b.onclick=()=>lancer(j);
- c.append(h,p,k,b);s.append(t,c);liste.append(s);
+ const c=el('button','jeu');c.id='jouer-'+j.id;c.onclick=()=>lancer(j);
+ const i=el('span','image');i.style.backgroundImage=`url(images/${j.id}.jpg)`;i.append(el('span','titre',j.nom));
+ const f=el('span','infos');f.append(el('span','',j.texte),el('span','go','Jouer'));
+ c.append(i,f);liste.append(c);
 }
+liste.append(el('div','jeu bientot','Prochain jeu bientôt'));
 // Téléchargements : lancés dès l'ouverture de la page, puis gardés par le navigateur pour les visites suivantes.
 const vrai=window.fetch.bind(window), prises={};
 let montrer=null;
@@ -98,7 +100,7 @@ const rate=e=>{console.error(e);$('barre').hidden=true;$('attente').hidden=false
 let charge;
 const script=()=>charge??=new Promise((r,x)=>{const s=document.createElement('script');s.src='moteur/godot.js';s.onload=r;s.onerror=()=>x(Error('moteur introuvable'));document.head.append(s)});
 async function lancer(j){
- $('scene').hidden=false;liste.hidden=true;$('canvas').focus();
+ $('scene').hidden=false;document.querySelector('main').hidden=true;$('canvas').focus();
  try{
   const p=[moteur(),donnees(j)];
   montrer=()=>{const q=Math.min(100,Math.round(p.reduce((s,x)=>s+x.recu,0)/p.reduce((s,x)=>s+x.octets,0)*100));
