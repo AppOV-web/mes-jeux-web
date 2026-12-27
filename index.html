@@ -52,12 +52,12 @@ button.jeu:hover{transform:translateY(-6px)}
 // mettre une image dans images/, puis ajouter une ligne ici.
 // Gros jeu : le .bin peut être compressé en gzip (octets = taille compressée, pck = taille du .pck), et une suite (jeux/<id>-suite.bin, gzip aussi)
 // peut arriver pendant la partie : la page la dépose dans /suite.pck, et le jeu la charge avec ProjectSettings.load_resource_pack.
-const VERSION='3';   // a augmenter quand un fichier change
+const VERSION='3';   // ne pas changer : pour mettre à jour un jeu, donner un nouveau nom à son fichier (…-v5.bin) et garder l'ancien en ligne au moins 10 minutes
 const JEUX=[
  {id:'mimi-et-bibi',nom:'Mimi et Bibi',texte:'Retrouve les étoiles emportées par deux chats très joueurs. 1 ou 2 joueurs, au clavier.',
   octets:5968272},
  {id:'grand-bruit',nom:'Grand Bruit',texte:"La team de Nantes contre BigPig, à coups de poing, de pied et de basses. 1 ou 2 joueurs, au clavier ou à la manette.",
-  logo:true,cadre:'50% 60%/cover',depart:'Balance terminée…',fichier:'jeux/grand-bruit-v3.bin',octets:14892816,pck:35590252,suite:{fichier:'jeux/grand-bruit-suite-v3.bin',octets:17444872}}
+  logo:true,cadre:'50% 60%/cover',depart:'Balance terminée…',fichier:'jeux/grand-bruit-v4.bin',octets:11278616,pck:34510044,suite:{fichier:'jeux/grand-bruit-suite-v4.bin',octets:13352764}}
 ];
 const WASM=38057390, MOTEUR={url:'moteur/godot-wasm-v3.bin',octets:6178056};
 const $=i=>document.getElementById(i), liste=$('liste');
@@ -138,6 +138,10 @@ script().catch(()=>{});
 let choisi=false;
 (async()=>{moteur();for(const j of JEUX){if(choisi)return;await donnees(j).fini}})().catch(()=>{});
 self.caches?.keys?.().then(l=>l.forEach(n=>{if(n.startsWith('mes-jeux-')&&n!=='mes-jeux-'+VERSION)caches.delete(n)})).catch(()=>{});
+cache().then(async c=>{   // oublie les anciennes versions des jeux
+ const bons=[MOTEUR.url,...JEUX.flatMap(j=>[j.fichier||`jeux/${j.id}.bin`,j.suite&&j.suite.fichier])].filter(Boolean);
+ for(const k of c?await c.keys():[])if(!bons.some(f=>k.url.includes('/'+f)))await c.delete(k);
+}).catch(()=>{});
 // Grand Bruit a du texte en bas de l'écran : les boutons ne s'affichent que quand la souris (ou le doigt) bouge.
 let repos;const bouge=()=>{const s=$('scene');s.classList.add('souris');clearTimeout(repos);repos=setTimeout(()=>s.classList.remove('souris'),2500)};
 $('scene').addEventListener('pointermove',bouge);$('scene').addEventListener('pointerdown',bouge);
