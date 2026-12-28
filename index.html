@@ -72,7 +72,7 @@ const JEUX=[
  {id:'mimi-et-bibi',nom:'Mimi et Bibi',texte:'Retrouve les étoiles emportées par deux chats très joueurs. 1 ou 2 joueurs, au clavier.',
   octets:5968272},
  {id:'grand-bruit',nom:'Grand Bruit',texte:"La team de Nantes contre BigPig, à coups de poing, de pied et de basses. 1 ou 2 joueurs, au clavier ou à la manette.",
-  logo:true,cadre:'50% 60%/cover',depart:'Balance terminée…',fichier:'jeux/grand-bruit-v6.bin',octets:13966384,pck:39145776,suite:{fichier:'jeux/grand-bruit-suite-v6.bin',octets:16166772}}
+  logo:true,cadre:'50% 60%/cover',depart:'Balance terminée…',sauvegarde:'Grand Bruit 3D',fichier:'jeux/grand-bruit-v6.bin',octets:13966384,pck:39145776,suite:{fichier:'jeux/grand-bruit-suite-v6.bin',octets:16166772}}
 ];
 const WASM=38057390, MOTEUR={url:'moteur/godot-wasm-v3.bin',octets:6178056};
 const $=i=>document.getElementById(i), liste=$('liste');
@@ -160,6 +160,20 @@ const rate=e=>{console.error(e);$('barre').hidden=true;$('attente').hidden=false
 let charge;
 const un=u=>new Promise((r,x)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=()=>x(Error(u+' introuvable'));document.head.append(s)});
 const script=()=>charge??=Promise.all([un('moteur/xz.js'),un('moteur/godot.js')]);
+// Un jeu qui a « sauvegarde » repart de zéro à chaque clic sur sa vignette : on efface sa partie enregistrée, et seulement la sienne.
+const oublier=nom=>new Promise(fin=>{
+ setTimeout(fin,3000);
+ try{
+  const q=indexedDB.open('/userfs');
+  q.onupgradeneeded=()=>q.transaction.abort();   // jamais joué : rien à effacer
+  q.onerror=q.onblocked=()=>fin();
+  q.onsuccess=()=>{
+   const d=q.result, t=d.transaction('FILE_DATA','readwrite'), p='/userfs/godot/app_userdata/'+nom+'/';
+   t.objectStore('FILE_DATA').delete(IDBKeyRange.bound(p,p+'\uffff'));
+   t.oncomplete=t.onerror=t.onabort=()=>{d.close();fin()};
+  };
+ }catch(e){fin()}
+});
 async function lancer(j){
  choisi=true;
  $('scene').hidden=false;$('scene').className=j.id;bouge();document.querySelector('main').hidden=true;$('canvas').focus();
@@ -169,7 +183,7 @@ async function lancer(j){
   montrer=()=>{const q=Math.min(100,Math.round(p.reduce((s,x)=>s+x.recu,0)/p.reduce((s,x)=>s+x.octets,0)*100));
    $('barre').firstElementChild.style.width=q+'%';$('message').textContent=q<100?`Chargement… ${q} %`:j.depart||'Décollage…'};
   montrer();
-  await Promise.all([script(),...p.map(x=>x.fini)]);
+  await Promise.all([script(),j.sauvegarde&&oublier(j.sauvegarde),...p.map(x=>x.fini)]);
   const pck=`jeux/${j.id}.pck`;
   const m=new Engine({args:[],canvasResizePolicy:2,executable:'moteur/godot',mainPack:pck,focusCanvas:true,gdextensionLibs:[],
    fileSizes:{[pck]:j.pck||j.octets,'moteur/godot.wasm':WASM},canvas:$('canvas'),ensureCrossOriginIsolationHeaders:false});
