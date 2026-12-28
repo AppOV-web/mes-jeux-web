@@ -2,41 +2,51 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>Mes jeux</title>
-<meta name="claude:search" content="Mes jeux : une salle de jeux personnelle dans le navigateur. Un menu de vignettes sur fond de ciel : on y lance Mimi et Bibi, un shoot'em up tout mignon en 3D vue de dessus pour un ou deux joueurs, avec deux niveaux, des boss chats, une intro et une fin ; et Grand Bruit, un beat'em up 3D nantais. D'autres jeux peuvent s'y ajouter.">
+<meta name="claude:search" content="Mes jeux : une salle de jeux personnelle dans le navigateur. Un carrousel plein écran, une image par jeu : on y lance Mimi et Bibi, un shoot'em up tout mignon en 3D vue de dessus à jouer en solo ou en duo, avec deux niveaux, des boss chats, une intro et une fin ; et Grand Bruit, un beat'em up 3D nantais. D'autres jeux peuvent s'y ajouter.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Urbanist:wght@300&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--ciel:#3b74ee;--nuit:#2b1c5c;--rose:#e0407f;--creme:#fff6ec}
+:root{color-scheme:dark;--fond:#100d1c;--texte:#f7f5ff;--doux:#c9c4dd;--accent:#ff8fc0}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:#8fe08c;color:var(--nuit);font:17px/1.5 Fredoka,"Trebuchet MS",sans-serif;overflow-x:clip}
-button{font:600 22px/1 Fredoka,"Trebuchet MS",sans-serif;border:0;border-radius:99px;cursor:pointer;min-height:44px}
-button:focus-visible{outline:4px solid var(--nuit);outline-offset:3px}
+body{margin:0;background:var(--fond);color:var(--texte);font:17px/1.5 "Bricolage Grotesque",system-ui,sans-serif;overflow-x:clip}
+button{font:600 22px/1 "Bricolage Grotesque",system-ui,sans-serif;border:0;border-radius:99px;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 h1,h2,p{margin:0}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-html{background:#8fcbff}body{background:linear-gradient(#3b74ee,#8fcbff 700px)}
-main{position:relative;min-height:100vh;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;gap:clamp(10px,2.5vh,32px);padding:clamp(14px,3vh,32px) clamp(16px,4vw,48px) 74px;overflow:hidden}
-main::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-190px;height:260px;border-radius:50%;background:#8fe08c}
-h1{font-size:clamp(40px,min(9vw,9vh),84px);line-height:1;font-weight:600;color:#ffd9ea;-webkit-text-stroke:14px var(--rose);paint-order:stroke fill;text-align:center}
-#carrousel{--l:min(420px,80vw);position:relative;z-index:1;width:100%;max-width:1100px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-#liste{position:relative;display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:10px calc(50% - var(--l)/2);-webkit-mask-image:linear-gradient(90deg,#0000,#000 8%,#000 92%,#0000);mask-image:linear-gradient(90deg,#0000,#000 8%,#000 92%,#0000)}
-#liste::-webkit-scrollbar{display:none}
-.fleche{position:absolute;top:calc(50% - 46px);width:52px;height:52px;background:#fff;color:var(--rose);font-size:34px;box-shadow:0 4px 14px #2b1c5c40}
-#avant{left:max(-8px,calc(50% - var(--l)/2 - 66px))}#apres{right:max(-8px,calc(50% - var(--l)/2 - 66px))}
-#points{display:flex;justify-content:center}
-#points button{width:36px;background:none;display:grid;place-items:center;padding:0}
-#points button::before{content:"";width:14px;height:14px;border-radius:99px;background:#fff;opacity:.6;transition:width .2s,opacity .2s}
-#points button[aria-current=true]::before{width:28px;opacity:1;background:var(--rose)}
-.jeu{flex:0 0 var(--l);scroll-snap-align:center;display:flex;flex-direction:column;padding:0;border-radius:30px;overflow:hidden;background:var(--creme);color:var(--nuit);text-align:center;font-weight:400;border:6px solid #fff;transition:transform .2s,opacity .2s}
-.jeu:not(.actif){transform:scale(.9);opacity:.65;cursor:pointer}
-button.jeu.actif:hover{transform:translateY(-6px)}
-.image{height:clamp(150px,calc(100vh - 462px),270px);background:50% 44%/165%;display:grid;align-items:start;justify-items:center;padding-top:16px}
-.titre{font-size:44px;line-height:1.05;font-weight:600;color:#ffd9ea;-webkit-text-stroke:10px var(--rose);paint-order:stroke fill}
-.infos{padding:16px 20px 20px;display:grid;gap:12px;font-size:17px;line-height:1.4;flex:1;align-content:space-between}
-.go{background:var(--rose);color:#fff;border-radius:99px;padding:15px;font-size:22px;font-weight:600;line-height:1}
-.bientot{background:#ffffff66;border-style:dashed;color:var(--nuit);min-height:200px;justify-content:center;font-size:24px;font-weight:500}
+/* Accueil plein écran : une image par jeu, le titre et « Jouer » par-dessus, les vignettes en bas */
+html{background:var(--fond)}
+main{position:relative;height:100vh;height:100svh;min-height:560px}
+h1,.titre{font-family:Urbanist,"Bricolage Grotesque",system-ui,sans-serif;font-weight:300}
+h1{position:absolute;z-index:3;left:clamp(20px,5vw,72px);top:22px;font-size:24px;line-height:1;text-shadow:0 2px 12px #000c}
+#carrousel{height:100%}
+#liste{position:relative;display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+#liste::-webkit-scrollbar,#points::-webkit-scrollbar{display:none}
+.jeu{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:center;padding:0;border-radius:0;overflow:hidden;background:var(--fond);color:var(--texte);text-align:left;font-weight:400;cursor:pointer}
+.jeu:focus-visible{outline-offset:-6px}
+.image{position:absolute;left:0;top:0;width:100%;height:100%;background:50% 30%/cover}
+.infos{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:flex-start;gap:20px;padding:160px clamp(20px,5vw,72px) 132px;background:linear-gradient(#0000,#100d1cd9 45%,var(--fond))}
+.fiche{display:grid;gap:8px}
+.titre{font-size:clamp(40px,8vw,108px);line-height:1;letter-spacing:-.01em}
+.texte{font-size:18px;line-height:1.45;max-width:46ch}
+.go{background:#fff;color:var(--fond);border-radius:99px;padding:18px 56px;font-size:20px;font-weight:600;line-height:1;transition:transform .15s}
+.jeu:hover .go{transform:scale(1.05)}
+.bientot{display:grid;place-content:center;padding:24px;text-align:center;font:300 clamp(30px,4vw,52px)/1.2 Urbanist,system-ui,sans-serif;color:var(--doux);cursor:default}
+.fleche{position:absolute;z-index:2;bottom:42px;width:48px;height:48px;padding:0 0 5px;background:#100d1cb3;color:#fff;font-size:30px;font-weight:400;box-shadow:0 0 0 1px #ffffff33}
+@media (hover:hover){.fleche:hover{background:#fff;color:var(--fond)}}
+#avant{right:calc(clamp(20px,5vw,72px) + 60px)}#apres{right:clamp(20px,5vw,72px)}
+#points{position:absolute;z-index:2;left:clamp(20px,5vw,72px);bottom:28px;display:flex;gap:12px;max-width:calc(100% - 200px);overflow-x:auto;scrollbar-width:none;padding:6px}
+#points button{flex:0 0 108px;aspect-ratio:16/10;min-height:0;padding:0;border-radius:12px;background:#1b1730 50% 46%/cover;color:var(--doux);font-size:26px;opacity:.55;transition:opacity .2s,box-shadow .2s}
+#points button:hover{opacity:.85}
+#points button[aria-current=true]{opacity:1;box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--accent)}
+@media (max-width:600px){
+ .image{top:60px;height:calc(52% - 60px);background-position:50% 50%!important}
+ .infos{top:52%;padding:20px 20px 100px;gap:14px;justify-content:flex-end;background:none}
+ .texte{font-size:16px}.fleche{display:none}
+ #points{left:10px;right:10px;max-width:none;bottom:14px}#points button{flex:1 1 0}
+}
 </style>
 <main><h1>Mes jeux</h1>
 <div id="carrousel" role="region" aria-roledescription="carrousel" aria-label="Choix du jeu">
@@ -46,14 +56,14 @@ button.jeu.actif:hover{transform:translateY(-6px)}
  <div id="points"></div>
 </div></main>
 <style>
-#scene{position:fixed;inset:0;background:#21184f;z-index:5}
+#scene{position:fixed;inset:0;background:var(--fond);z-index:5}
 #canvas{display:block;width:100%;height:100%;outline:0}
-#attente{position:absolute;inset:0;display:grid;place-content:center;gap:16px;text-align:center;color:#fff;padding:24px;background:#21184f}
+#attente{position:absolute;inset:0;display:grid;place-content:center;gap:16px;text-align:center;color:#fff;padding:24px;background:var(--fond)}
 #attente p{font-size:24px;font-weight:500}
 #barre{width:min(320px,70vw);height:18px;border-radius:9px;background:#fff3;overflow:hidden;margin:auto}
-#barre i{display:block;height:100%;width:0;background:#ff8fb8;border-radius:9px}
+#barre i{display:block;height:100%;width:0;background:var(--accent);border-radius:9px}
 #outils{position:absolute;left:10px;bottom:10px;display:flex;gap:8px}
-#outils button{font-size:15px;font-weight:500;padding:0 16px;background:#fff6eccc;color:var(--nuit)}
+#outils button{font-size:15px;font-weight:500;padding:0 16px;background:#f7f5ffcc;color:var(--fond)}
 .grand-bruit #outils{opacity:0;transition:opacity .25s}.grand-bruit.souris #outils,.grand-bruit #outils:has(:focus-visible){opacity:1}
 </style>
 <section id="scene" hidden aria-label="Jeu en cours">
@@ -69,27 +79,32 @@ button.jeu.actif:hover{transform:translateY(-6px)}
 // peut arriver pendant la partie : la page la dépose dans /suite.pck, et le jeu la charge avec ProjectSettings.load_resource_pack.
 const VERSION='3';   // ne pas changer : pour mettre à jour un jeu, donner un nouveau nom à son fichier (…-v5.bin) et garder l'ancien en ligne au moins 10 minutes
 const JEUX=[
- {id:'mimi-et-bibi',nom:'Mimi et Bibi',texte:'Retrouve les étoiles emportées par deux chats très joueurs. 1 ou 2 joueurs, au clavier.',
+ {id:'mimi-et-bibi',nom:'Mimi et Bibi',texte:'Retrouve les étoiles emportées par deux chats qui adorent jouer. En solo ou en duo, au clavier.',
   octets:5968272},
- {id:'grand-bruit',nom:'Grand Bruit',texte:"La team de Nantes contre BigPig, à coups de poing, de pied et de basses. 1 ou 2 joueurs, au clavier ou à la manette.",
+ {id:'grand-bruit',nom:'Grand Bruit',texte:"La team de Nantes contre BigPig, à coups de poing, de pied et de basses. En solo ou en duo, au clavier ou à la manette.",
   logo:true,cadre:'50% 60%/cover',depart:'Balance terminée…',sauvegarde:'Grand Bruit 3D',fichier:'jeux/grand-bruit-v7.bin',octets:13969848,pck:39153040,suite:{fichier:'jeux/grand-bruit-suite-v6.bin',octets:16166772}}
 ];
 const WASM=38057390, MOTEUR={url:'moteur/godot-wasm-v3.bin',octets:6178056};
 const $=i=>document.getElementById(i), liste=$('liste');
 const el=(b,c,x='')=>{const e=document.createElement(b);e.className=c;e.textContent=x;return e};
+// Une carte du carrousel : la vignette, le titre, le texte, le bouton. « accent » est la couleur du jeu.
+const ACCENTS={'mimi-et-bibi':'#ff8fc0','grand-bruit':'#ff9f43','grand-bruit-retro':'#ffd60a'};
+function carte(c,id,nom,texte,cadre){
+ c.className='jeu';c.dataset.image=`images/${id}.jpg`;c.dataset.accent=ACCENTS[id]||'#ff8fc0';c.style.setProperty('--accent',c.dataset.accent);
+ c.setAttribute('aria-label',nom+'. '+texte+' Jouer');
+ const i=el('span','image');if(cadre)i.style.background=cadre;i.style.backgroundImage=`url(images/${id}.jpg)`;
+ const d=el('span','fiche');d.append(el('span','titre',nom),el('span','texte',texte));
+ const f=el('span','infos');f.append(d,el('span','go','Jouer'));
+ c.append(i,f);liste.append(c);
+}
 for(const j of JEUX){
  const c=el('button','jeu');c.id='jouer-'+j.id;c.onclick=()=>lancer(j);
- const i=el('span','image');if(j.cadre)i.style.background=j.cadre;i.style.backgroundImage=`url(images/${j.id}.jpg)`;if(j.logo)c.setAttribute('aria-label',j.nom+'. '+j.texte+' Jouer');else i.append(el('span','titre',j.nom));
- const f=el('span','infos');f.append(el('span','',j.texte),el('span','go','Jouer'));
- c.append(i,f);liste.append(c);
+ carte(c,j.id,j.nom,j.texte,j.cadre);
 }
 // Grand Bruit Rétro : version HTML5, ouverte dans sa propre page (pas le chargeur Godot)
 {
- const r=document.createElement('a');r.className='jeu';r.href='grand-bruit-retro/';r.style.textDecoration='none';r.style.color='inherit';
- r.setAttribute('aria-label','Grand Bruit Rétro. La team de Nantes contre BigPig. Jouer');
- const i=el('span','image');i.style.background='50% 60%/cover';i.style.backgroundImage='url(images/grand-bruit-retro.jpg)';
- const f=el('span','infos');f.append(el('span','',"La team de Nantes contre BigPig, en version rétro. 1 joueur ou 2, au clavier."),el('span','go','Jouer'));
- r.append(i,f);liste.append(r);
+ const r=document.createElement('a');r.href='grand-bruit-retro/';r.style.textDecoration='none';
+ carte(r,'grand-bruit-retro','Grand Bruit Rétro',"La team de Nantes contre BigPig, en version rétro. En solo ou en duo, au clavier.",'50% 30%/cover');
 }
 liste.append(el('div','jeu bientot','Prochain jeu bientôt'));
 // Carrousel : flèches, points, glissement au doigt et flèches du clavier. Les cartes ajoutées plus haut y entrent toutes seules.
@@ -97,13 +112,15 @@ liste.append(el('div','jeu bientot','Prochain jeu bientôt'));
  const cartes=[...liste.children];
  let actif=0, vise=null;
  const place=c=>Math.max(0,Math.min(liste.scrollWidth-liste.clientWidth,c.offsetLeft-(liste.clientWidth-c.offsetWidth)/2));
- const marquer=n=>{actif=n;cartes.forEach((c,i)=>{c.classList.toggle('actif',i===n);$('points').children[i].setAttribute('aria-current',i===n)})};
+ const marquer=n=>{actif=n;cartes.forEach((c,i)=>{c.classList.toggle('actif',i===n);$('points').children[i].setAttribute('aria-current',i===n)});
+  document.documentElement.style.setProperty('--accent',cartes[n].dataset.accent||'#ff8fc0')};
  const aller=(n,doux=true)=>{
   n=(n+cartes.length)%cartes.length;marquer(n);vise=place(cartes[n]);
   liste.scrollTo({left:vise,behavior:doux&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'});
  };
  cartes.forEach((c,i)=>{
-  const p=el('button','');p.type='button';p.setAttribute('aria-label',`Jeu ${i+1} sur ${cartes.length}`);p.onclick=()=>aller(i);$('points').append(p);
+  const p=el('button','',c.dataset.image?'':'+');p.type='button';p.setAttribute('aria-label',c.querySelector('.titre')?.textContent||c.textContent);
+  if(c.dataset.image){p.style.backgroundImage=`url(${c.dataset.image})`;p.style.setProperty('--accent',c.dataset.accent)}p.onclick=()=>aller(i);$('points').append(p);
   c.addEventListener('focus',()=>{if(c.matches(':focus-visible'))aller(i)});
  });
  // un clic sur une carte de côté la ramène au centre, sans lancer le jeu
