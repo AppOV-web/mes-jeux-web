@@ -31,6 +31,9 @@ h1{position:absolute;z-index:3;left:clamp(20px,5vw,72px);top:22px;font-size:24px
 .fiche{display:grid;gap:8px}
 .titre{font-size:clamp(40px,8vw,108px);line-height:1;letter-spacing:-.01em}
 .texte{font-size:18px;line-height:1.45;max-width:46ch}
+.etiquettes{display:flex;flex-wrap:wrap;gap:6px}
+.etiquettes span{font-size:13px;line-height:1;padding:6px 10px;border-radius:99px;border:1px solid #ffffff59;background:#100d1c80;color:var(--texte)}
+.etiquettes span:first-child{background:var(--accent);border-color:var(--accent);color:var(--fond);font-weight:600}
 .go{background:#fff;color:var(--fond);border-radius:99px;padding:18px 56px;font-size:20px;font-weight:600;line-height:1;transition:transform .15s}
 .jeu:hover .go{transform:scale(1.05)}
 .bientot{display:grid;place-content:center;padding:24px;text-align:center;font:300 clamp(30px,4vw,52px)/1.2 Urbanist,system-ui,sans-serif;color:var(--doux);cursor:default}
@@ -42,9 +45,10 @@ h1{position:absolute;z-index:3;left:clamp(20px,5vw,72px);top:22px;font-size:24px
 #points button:hover{opacity:.85}
 #points button[aria-current=true]{opacity:1;box-shadow:0 0 0 2px var(--fond),0 0 0 4px var(--accent)}
 @media (max-width:600px){
- .image{top:60px;height:calc(52% - 60px);background-position:50% 50%!important}
- .infos{top:52%;padding:20px 20px 100px;gap:14px;justify-content:flex-end;background:none}
- .texte{font-size:16px}.fleche{display:none}
+ .image{top:60px;height:calc(48% - 60px);background-position:50% 50%!important}
+ .infos{top:48%;padding:20px 20px 100px;gap:14px;justify-content:flex-end;background:none}
+ .texte{font-size:15px}.fleche{display:none}
+ .infos{gap:10px}.fiche{gap:6px}.etiquettes span{font-size:12px;padding:5px 8px}
  #points{left:10px;right:10px;max-width:none;bottom:14px}#points button{flex:1 1 0}
 }
 </style>
@@ -58,7 +62,13 @@ h1{position:absolute;z-index:3;left:clamp(20px,5vw,72px);top:22px;font-size:24px
 <style>
 #scene{position:fixed;inset:0;background:var(--fond);z-index:5}
 #canvas{display:block;width:100%;height:100%;outline:0}
-#attente{position:absolute;inset:0;display:grid;place-content:center;gap:16px;text-align:center;color:#fff;padding:24px;background:var(--fond)}
+#attente{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,520px);place-content:safe center;justify-items:center;gap:16px;overflow:auto;text-align:center;color:#fff;padding:24px 24px 76px;background:var(--fond) 50% 30%/cover}
+#annonce{width:100%;display:grid;gap:10px;justify-items:center;margin-top:12px;padding:18px;border-radius:20px;background:#100d1ce6;box-shadow:0 0 0 1px #ffffff26}
+#annonce img{width:min(220px,60%);aspect-ratio:16/10;object-fit:cover;border-radius:12px}
+#annonce .surtitre{font-size:14px;color:var(--doux)}
+#annonce .nom{font:300 30px/1.1 Urbanist,system-ui,sans-serif}
+#annonce .texte{font-size:15px}
+#annonce .etiquettes{justify-content:center}
 #attente p{font-size:24px;font-weight:500}
 #barre{width:min(320px,70vw);height:18px;border-radius:9px;background:#fff3;overflow:hidden;margin:auto}
 #barre i{display:block;height:100%;width:0;background:var(--accent);border-radius:9px}
@@ -68,13 +78,13 @@ h1{position:absolute;z-index:3;left:clamp(20px,5vw,72px);top:22px;font-size:24px
 </style>
 <section id="scene" hidden aria-label="Jeu en cours">
  <canvas id="canvas" tabindex="0">Ton navigateur ne peut pas afficher le jeu.</canvas>
- <div id="attente"><p id="message">Chargement…</p><div id="barre"><i></i></div></div>
+ <div id="attente"><p id="message">Chargement…</p><div id="barre"><i></i></div><aside id="annonce"></aside></div>
  <div id="outils"><button id="retour">Quitter</button><button id="plein">Plein écran</button></div>
 </section>
 <script>
 {
 // POUR AJOUTER UN JEU : exporter le .pck depuis Godot 4.5 (Web, sans threads), le renommer en .bin dans jeux/ et noter sa taille en octets,
-// mettre une image dans images/, puis ajouter une ligne ici.
+// mettre une image dans images/, puis ajouter une ligne ici, une couleur dans ACCENTS et une fiche dans FICHES.
 // Gros jeu : le .bin peut être compressé en gzip (octets = taille compressée, pck = taille du .pck), et une suite (jeux/<id>-suite.bin, gzip aussi)
 // peut arriver pendant la partie : la page la dépose dans /suite.pck, et le jeu la charge avec ProjectSettings.load_resource_pack.
 const VERSION='3';   // ne pas changer : pour mettre à jour un jeu, donner un nouveau nom à son fichier (…-v5.bin) et garder l'ancien en ligne au moins 10 minutes
@@ -91,11 +101,21 @@ const $=i=>document.getElementById(i), liste=$('liste');
 const el=(b,c,x='')=>{const e=document.createElement(b);e.className=c;e.textContent=x;return e};
 // Une carte du carrousel : la vignette, le titre, le texte, le bouton. « accent » est la couleur du jeu.
 const ACCENTS={'mimi-et-bibi':'#ff8fc0','grand-bruit':'#ff9f43','grand-bruit-retro':'#ffd60a','kimi':'#7fd1b9'};
+// Fiche de chaque jeu : âge conseillé (indicatif, pas un classement PEGI), genre, joueurs, commandes. À remplir pour chaque nouveau jeu.
+const FICHES={
+ 'mimi-et-bibi':['Dès 4 ans','Aventure','Solo ou duo','Clavier'],
+ 'grand-bruit':['Dès 10 ans','Combat','Solo ou duo','Clavier ou manette'],
+ 'kimi':['Dès 7 ans','Exploration et jardinage','Solo','Clavier, souris ou manette'],
+ 'grand-bruit-retro':['Dès 10 ans','Combat rétro','Solo ou duo','Clavier']
+};
+const etiquettes=id=>{const e=el('span','etiquettes');for(const t of FICHES[id]||[])e.append(el('span','',t));return e};
+const CARTES={};   // nom et texte de chaque jeu, pour les annonces de l'écran de chargement
 function carte(c,id,nom,texte,cadre){
+ CARTES[id]={nom,texte};
  c.className='jeu';c.dataset.image=`images/${id}.jpg`;c.dataset.accent=ACCENTS[id]||'#ff8fc0';c.style.setProperty('--accent',c.dataset.accent);
- c.setAttribute('aria-label',nom+'. '+texte+' Jouer');
+ c.setAttribute('aria-label',[nom,...(FICHES[id]||[]),texte,'Jouer'].join('. '));
  const i=el('span','image');if(cadre)i.style.background=cadre;i.style.backgroundImage=`url(images/${id}.jpg)`;
- const d=el('span','fiche');d.append(el('span','titre',nom),el('span','texte',texte));
+ const d=el('span','fiche');d.append(el('span','titre',nom),etiquettes(id),el('span','texte',texte));
  const f=el('span','infos');f.append(d,el('span','go','Jouer'));
  c.append(i,f);liste.append(c);
 }
@@ -175,7 +195,20 @@ window.fetch=async(u,o)=>{
  if(j)return new Response(j.pck?degonfle(await donnees(j).fini):await donnees(j).fini);
  return vrai(u,o);
 };
-const rate=e=>{console.error(e);$('barre').hidden=true;$('attente').hidden=false;$('message').textContent="Le jeu n'a pas pu démarrer. Recharge la page, ou essaie avec Chrome. ("+(e&&e.message||e)+')'};
+// Annonces pendant le chargement : d'abord le jeu choisi, puis les autres jeux, à tour de rôle.
+let tour;
+function annoncer(j){
+ const ids=[j.id,...Object.keys(CARTES).filter(id=>id!==j.id)];
+ $('attente').style.backgroundImage=`linear-gradient(#100d1cb3,#100d1cf2),url(images/${j.id}.jpg)`;
+ let n=0;
+ const voir=()=>{
+  const id=ids[n++%ids.length], {nom,texte}=CARTES[id], img=el('img','');img.src=`images/${id}.jpg`;img.alt='';
+  const a=$('annonce');a.style.setProperty('--accent',ACCENTS[id]||'#ff8fc0');
+  a.replaceChildren(el('span','surtitre',id===j.id?'Tu vas jouer à':'À découvrir aussi'),img,el('span','nom',nom),etiquettes(id),el('span','texte',texte));
+ };
+ voir();clearInterval(tour);tour=setInterval(voir,6000);
+}
+const rate=e=>{clearInterval(tour);$('annonce').hidden=true;console.error(e);$('barre').hidden=true;$('attente').hidden=false;$('message').textContent="Le jeu n'a pas pu démarrer. Recharge la page, ou essaie avec Chrome. ("+(e&&e.message||e)+')'};
 let charge;
 const un=u=>new Promise((r,x)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=()=>x(Error(u+' introuvable'));document.head.append(s)});
 const script=()=>charge??=Promise.all([un('moteur/xz.js'),un('moteur/godot.js')]);
@@ -195,7 +228,7 @@ const oublier=nom=>new Promise(fin=>{
 });
 async function lancer(j){
  choisi=true;
- $('scene').hidden=false;$('scene').className=j.id;bouge();document.querySelector('main').hidden=true;$('canvas').focus();
+ $('scene').hidden=false;$('scene').className=j.id;bouge();document.querySelector('main').hidden=true;$('canvas').focus();annoncer(j);
  try{
   const p=[moteur(),donnees(j)];
   for(const x of Object.values(prises))if(!p.includes(x))x.stop.abort();   // toute la connexion pour le jeu choisi
@@ -207,7 +240,7 @@ async function lancer(j){
   const m=new Engine({args:[],canvasResizePolicy:2,executable:'moteur/godot',mainPack:pck,focusCanvas:true,gdextensionLibs:[],
    fileSizes:{[pck]:j.pck||j.octets,'moteur/godot.wasm':WASM},canvas:$('canvas'),ensureCrossOriginIsolationHeaders:false});
   await m.startGame({});
-  $('attente').hidden=true;$('canvas').focus();
+  clearInterval(tour);$('attente').hidden=true;$('canvas').focus();
   if(j.suite)suite(m,j);
  }catch(e){rate(e)}
 }
