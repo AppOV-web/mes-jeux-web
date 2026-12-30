@@ -36,6 +36,8 @@ h1{position:absolute;z-index:3;left:clamp(20px,5vw,72px);top:22px;font-size:24px
 .etiquettes span:first-child{background:var(--accent);border-color:var(--accent);color:var(--fond);font-weight:600}
 .go{background:#fff;color:var(--fond);border-radius:99px;padding:18px 56px;font-size:20px;font-weight:600;line-height:1;transition:transform .15s}
 .jeu:hover .go{transform:scale(1.05)}
+.jeu.prochain{cursor:default}
+.prochain .go,.prochain:hover .go{background:#100d1ccc;color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);padding:18px 32px;transform:none}
 .bientot{display:grid;place-content:center;padding:24px;text-align:center;font:300 clamp(30px,4vw,52px)/1.2 Urbanist,system-ui,sans-serif;color:var(--doux);cursor:default}
 .fleche{position:absolute;z-index:2;bottom:42px;width:48px;height:48px;padding:0 0 5px;background:#100d1cb3;color:#fff;font-size:30px;font-weight:400;box-shadow:0 0 0 1px #ffffff33}
 @media (hover:hover){.fleche:hover{background:#fff;color:var(--fond)}}
@@ -112,7 +114,7 @@ const etiquettes=id=>{const e=el('span','etiquettes');for(const t of FICHES[id]|
 const CARTES={};   // nom et texte de chaque jeu, pour les annonces de l'écran de chargement
 function carte(c,id,nom,texte,cadre){
  CARTES[id]={nom,texte};
- c.className='jeu';c.dataset.image=`images/${id}.jpg`;c.dataset.accent=ACCENTS[id]||'#ff8fc0';c.style.setProperty('--accent',c.dataset.accent);
+ c.classList.add('jeu');c.dataset.image=`images/${id}.jpg`;c.dataset.accent=ACCENTS[id]||'#ff8fc0';c.style.setProperty('--accent',c.dataset.accent);
  c.setAttribute('aria-label',[nom,...(FICHES[id]||[]),texte,'Jouer'].join('. '));
  const i=el('span','image');if(cadre)i.style.background=cadre;i.style.backgroundImage=`url(images/${id}.jpg)`;
  const d=el('span','fiche');d.append(el('span','titre',nom),etiquettes(id),el('span','texte',texte));
@@ -123,12 +125,13 @@ for(const j of JEUX){
  const c=el('button','jeu');c.id='jouer-'+j.id;c.onclick=()=>lancer(j);
  carte(c,j.id,j.nom,j.texte,j.cadre);
 }
-// Grand Bruit Rétro : version HTML5, ouverte dans sa propre page (pas le chargeur Godot)
+// Grand Bruit Rétro : annoncé comme prochain jeu, sans bouton « Jouer ». Pour l'ouvrir aux visites, en faire un lien vers grand-bruit-retro/.
 {
- const r=document.createElement('a');r.href='grand-bruit-retro/';r.style.textDecoration='none';
+ const r=el('div','jeu');r.tabIndex=0;
  carte(r,'grand-bruit-retro','Grand Bruit Rétro',"La team de Nantes contre BigPig, en version rétro. En solo ou en duo, au clavier.",'50% 30%/cover');
+ r.classList.add('prochain');r.querySelector('.go').textContent='Prochain jeu, bientôt';
+ r.setAttribute('role','group');r.setAttribute('aria-label',r.getAttribute('aria-label').replace('Jouer','Prochain jeu, bientôt'));
 }
-liste.append(el('div','jeu bientot','Prochain jeu bientôt'));
 // Carrousel : flèches, points, glissement au doigt et flèches du clavier. Les cartes ajoutées plus haut y entrent toutes seules.
 {
  const cartes=[...liste.children];
@@ -204,7 +207,7 @@ function annoncer(j){
  const voir=()=>{
   const id=ids[n++%ids.length], {nom,texte}=CARTES[id], img=el('img','');img.src=`images/${id}.jpg`;img.alt='';
   const a=$('annonce');a.style.setProperty('--accent',ACCENTS[id]||'#ff8fc0');
-  a.replaceChildren(el('span','surtitre',id===j.id?'Tu vas jouer à':'À découvrir aussi'),img,el('span','nom',nom),etiquettes(id),el('span','texte',texte));
+  a.replaceChildren(el('span','surtitre',id===j.id?'Tu vas jouer à':id==='grand-bruit-retro'?'Prochain jeu, bientôt':'À découvrir aussi'),img,el('span','nom',nom),etiquettes(id),el('span','texte',texte));
  };
  voir();clearInterval(tour);tour=setInterval(voir,6000);
 }
