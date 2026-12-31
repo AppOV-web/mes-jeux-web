@@ -77,10 +77,30 @@ h1{position:absolute;z-index:3;left:clamp(20px,5vw,72px);top:22px;font-size:24px
 #outils{position:absolute;left:10px;bottom:10px;display:flex;gap:8px}
 #outils button{font-size:15px;font-weight:500;padding:0 16px;background:#f7f5ffcc;color:var(--fond)}
 .grand-bruit #outils{opacity:0;transition:opacity .25s}.grand-bruit.souris #outils,.grand-bruit #outils:has(:focus-visible){opacity:1}
+/* Manette tactile (téléphones et tablettes) : boutons transparents par-dessus le jeu, un seul joueur */
+#pad{position:absolute;inset:0;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#pad[hidden],#pad .t[hidden]{display:none}
+#pad .t{position:absolute;pointer-events:auto;touch-action:none;display:grid;place-items:center;min-height:0;padding:0;border-radius:50%;border:2px solid #ffffff80;background:#ffffff1f;color:#fff;font-size:13px;font-weight:600;line-height:1.1;text-shadow:0 1px 3px #000;-webkit-tap-highlight-color:transparent}
+#pad .t.on{background:#ffffff66}
+#croix{left:max(14px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:132px;height:132px}
+#croix i{position:absolute;width:52px;height:52px;border-radius:50%;background:#ffffff59;pointer-events:none}
+#croix b{position:absolute;inset:0;font-size:14px;font-weight:400;pointer-events:none}
+#croix b::before{content:"▲";position:absolute;left:50%;top:8px;translate:-50%}
+#croix b::after{content:"▼";position:absolute;left:50%;bottom:8px;translate:-50%}
+#croix u{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 9px;text-decoration:none;font-size:14px;pointer-events:none}
+.tactile #outils{opacity:1!important;bottom:auto;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}
+.tactile #outils button{background:#100d1c66;color:#fff;border:1px solid #ffffff59}
+.tactile #plein{display:none}
+.paysage.tactile #outils{top:146px}
+#tourne{position:absolute;top:max(64px,env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000;display:none;pointer-events:none}
+@media (orientation:portrait){.paysage #tourne{display:block}}
+@media (orientation:landscape){.portrait #tourne{display:block}}
 </style>
 <section id="scene" hidden aria-label="Jeu en cours">
  <canvas id="canvas" tabindex="0">Ton navigateur ne peut pas afficher le jeu.</canvas>
  <div id="attente"><p id="message">Chargement…</p><div id="barre"><i></i></div><aside id="annonce"></aside></div>
+ <div id="pad" hidden></div>
+ <p id="tourne">Tourne ton téléphone pour mieux jouer</p>
  <div id="outils"><button id="retour">Quitter</button><button id="plein">Plein écran</button></div>
 </section>
 <script>
@@ -110,9 +130,12 @@ const FICHES={
  'kimi':['Dès 7 ans','Exploration et jardinage','Solo','Clavier, souris ou manette'],
  'grand-bruit-retro':['Dès 10 ans','Combat rétro','Solo ou duo','Clavier']
 };
+const TACTILE=matchMedia('(pointer:coarse)').matches;
+if(TACTILE)for(const f of Object.values(FICHES)){f[2]='Solo';f[3]='Écran tactile'}
 const etiquettes=id=>{const e=el('span','etiquettes');for(const t of FICHES[id]||[])e.append(el('span','',t));return e};
 const CARTES={};   // nom et texte de chaque jeu, pour les annonces de l'écran de chargement
 function carte(c,id,nom,texte,cadre){
+ if(TACTILE)texte=texte.replace(/ En solo[^.]*\.$/,' En solo, avec les boutons à l\u2019écran.');
  CARTES[id]={nom,texte};
  c.classList.add('jeu');c.dataset.image=`images/${id}.jpg`;c.dataset.accent=ACCENTS[id]||'#ff8fc0';c.style.setProperty('--accent',c.dataset.accent);
  c.setAttribute('aria-label',[nom,...(FICHES[id]||[]),texte,'Jouer'].join('. '));
@@ -229,9 +252,65 @@ const oublier=nom=>new Promise(fin=>{
   };
  }catch(e){fin()}
 });
+// Manette tactile : chaque bouton envoie au jeu la touche du clavier du joueur 1 (les touches du joueur 2 ne sont jamais envoyées).
+// [libellé, touche, droite, bas, taille] en pixels depuis le coin en bas à droite.
+const MANETTES={
+ 'mimi-et-bibi':[['Tirer','Space',16,26,84],['Bombe','KeyE',108,70,64],['Pause','Escape',16,190,52]],
+ 'grand-bruit':[['Poing','KeyJ',94,20,70],['Pied','KeyK',16,62,70],['Saut','Space',94,100,70],['Spécial','KeyL',16,142,62],['Coup unique','KeyI',172,56,60],['OK','Enter',172,128,52],['Pause','KeyP',16,218,48],['Retour','Escape',74,218,48]],
+ 'kimi':[['Sauter','Space',16,26,76],['Agir','KeyE',100,66,70],['Courir','ShiftLeft',16,114,60],['Friandise','KeyF',180,46,60],['Sac','KeyI',86,146,54],['Retour','Escape',172,18,48],['Journal','KeyJ',16,186,48],
+  // les suivants sont rangés derrière le bouton « Plus »
+  ['Carte','KeyM',76,208,48,1],['Décor','KeyB',136,208,48,1],['Tourner','KeyR',196,150,48,1],['Retirer','KeyX',196,208,48,1],['Fabriquer','KeyC',136,150,48,1],['Voir','KeyV',256,208,48,1]]
+};
+const tenues=new Set();
+function touche(code,bas){
+ if(bas===tenues.has(code))return;
+ bas?tenues.add(code):tenues.delete(code);
+ const key=code.startsWith('Key')?code[3].toLowerCase():code==='Space'?' ':code.replace('Left','').replace(/^Arrow$/,'ArrowLeft');
+ $('canvas').dispatchEvent(new KeyboardEvent(bas?'keydown':'keyup',{code,key,bubbles:true,cancelable:true}));
+}
+function manette(j){
+ if(!TACTILE||!MANETTES[j.id])return;
+ $('scene').classList.add('tactile');const haut=j.id==='mimi-et-bibi';
+ $('scene').classList.add(haut?'portrait':'paysage');$('tourne').textContent=haut?'Tiens ton téléphone droit pour mieux jouer':'Tourne ton téléphone pour mieux jouer';
+ $('retour').textContent='Accueil';
+ const pad=$('pad'), prendreDoigt=(b,sur,fin)=>{
+  let doigt=null;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();doigt=e.pointerId;b.setPointerCapture?.(doigt);b.classList.add('on');sur(e)});
+  b.addEventListener('pointermove',e=>{if(e.pointerId===doigt)sur(e)});
+  for(const t of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,e=>{if(e.pointerId===doigt){doigt=null;b.classList.remove('on');fin()}});
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+ };
+ // la croix : on glisse le pouce, les diagonales marchent
+ const croix=el('div','t');croix.id='croix';croix.setAttribute('aria-label','Se déplacer');
+ const rond=el('i',''), fleches=el('u','');fleches.append(el('span','','◀'),el('span','','▶'));croix.append(el('b',''),fleches,rond);
+ const diriger=(x,y)=>{touche('ArrowLeft',x<-.35);touche('ArrowRight',x>.35);touche('ArrowUp',y<-.35);touche('ArrowDown',y>.35);rond.style.transform=`translate(${x*36}px,${y*36}px)`};
+ prendreDoigt(croix,e=>{const r=croix.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;const d=Math.max(1,Math.hypot(x,y));diriger(x/d,y/d)},()=>diriger(0,0));
+ pad.replaceChildren(croix);
+ const plus=[];
+ for(const [nom,code,droite,bas,taille,cache] of MANETTES[j.id]){
+  const b=el('button','t',nom);b.type='button';b.tabIndex=-1;
+  b.style.cssText=`right:calc(${droite}px + env(safe-area-inset-right));bottom:calc(${bas}px + env(safe-area-inset-bottom));width:${taille}px;height:${taille}px`;
+  prendreDoigt(b,()=>touche(code,true),()=>touche(code,false));pad.append(b);
+  if(cache){b.hidden=true;plus.push(b)}
+ }
+ if(plus.length){
+  const b=el('button','t','Plus');b.type='button';b.tabIndex=-1;
+  b.style.cssText='right:calc(16px + env(safe-area-inset-right));bottom:calc(244px + env(safe-area-inset-bottom));width:48px;height:48px';
+  b.onclick=()=>{for(const x of plus)x.hidden=!x.hidden;b.textContent=plus[0].hidden?'Plus':'Moins'};pad.append(b);
+ }
+ if(j.id==='kimi')camera();
+}
+// Caméra de Kimi au doigt : le jeu ne tourne la caméra que si la souris est « capturée » ; on le lui fait croire pendant qu'on glisse sur l'image.
+function camera(){
+ const c=$('canvas');let doigts=0;
+ Object.defineProperty(document,'pointerLockElement',{configurable:true,get:()=>doigts?c:null});
+ c.style.touchAction='none';
+ const compter=e=>{doigts=e.targetTouches.length};
+ for(const t of ['touchstart','touchend','touchcancel'])c.addEventListener(t,compter,{capture:true,passive:true});
+}
 async function lancer(j){
  choisi=true;
- $('scene').hidden=false;$('scene').className=j.id;bouge();document.querySelector('main').hidden=true;$('canvas').focus();annoncer(j);
+ $('scene').hidden=false;$('scene').className=j.id;bouge();document.querySelector('main').hidden=true;$('canvas').focus();annoncer(j);manette(j);
  try{
   const p=[moteur(),donnees(j)];
   for(const x of Object.values(prises))if(!p.includes(x))x.stop.abort();   // toute la connexion pour le jeu choisi
@@ -243,7 +322,7 @@ async function lancer(j){
   const m=new Engine({args:[],canvasResizePolicy:2,executable:'moteur/godot',mainPack:pck,focusCanvas:true,gdextensionLibs:[],
    fileSizes:{[pck]:j.pck||j.octets,'moteur/godot.wasm':WASM},canvas:$('canvas'),ensureCrossOriginIsolationHeaders:false});
   await m.startGame({});
-  clearInterval(tour);$('attente').hidden=true;$('canvas').focus();
+  clearInterval(tour);$('attente').hidden=true;$('pad').hidden=!TACTILE;$('canvas').focus();
   if(j.suite)suite(m,j);
  }catch(e){rate(e)}
 }
