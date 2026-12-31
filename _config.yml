@@ -1,0 +1,4 @@
+# Page fermée pour l'instant : rien n'est publié, à part le message de 404.html. Les jeux restent dans le dossier.
+# Pour rouvrir : supprimer ce fichier et 404.html, et remettre un fichier vide nommé .nojekyll
+exclude: ["*"]
+include: ["404.html"]
