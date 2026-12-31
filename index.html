@@ -91,7 +91,8 @@ h1{position:absolute;z-index:3;left:clamp(20px,5vw,72px);top:22px;font-size:24px
 .tactile #outils{opacity:1!important;bottom:auto;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}
 .tactile #outils button{background:#100d1c66;color:#fff;border:1px solid #ffffff59}
 .tactile #plein{display:none}
-.paysage.tactile #outils{top:146px}
+.paysage.tactile #outils{top:48px}
+@media (orientation:landscape){.paysage #croix{bottom:8px}}
 #tourne{position:absolute;top:max(64px,env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000;display:none;pointer-events:none}
 @media (orientation:portrait){.paysage #tourne{display:block}}
 @media (orientation:landscape){.portrait #tourne{display:block}}
@@ -256,10 +257,13 @@ const oublier=nom=>new Promise(fin=>{
 // [libellé, touche, droite, bas, taille] en pixels depuis le coin en bas à droite.
 const MANETTES={
  'mimi-et-bibi':[['Tirer','Space',16,26,84],['Bombe','KeyE',108,70,64],['Pause','Escape',16,190,52]],
- 'grand-bruit':[['Poing','KeyJ',94,20,70],['Pied','KeyK',16,62,70],['Saut','Space',94,100,70],['Spécial','KeyL',16,142,62],['Coup unique','KeyI',172,56,60],['OK','Enter',172,128,52],['Pause','KeyP',16,218,48],['Retour','Escape',74,218,48]],
- 'kimi':[['Sauter','Space',16,26,76],['Agir','KeyE',100,66,70],['Courir','ShiftLeft',16,114,60],['Friandise','KeyF',180,46,60],['Sac','KeyI',86,146,54],['Retour','Escape',172,18,48],['Journal','KeyJ',16,186,48],
-  // les suivants sont rangés derrière le bouton « Plus »
-  ['Carte','KeyM',76,208,48,1],['Décor','KeyB',136,208,48,1],['Tourner','KeyR',196,150,48,1],['Retirer','KeyX',196,208,48,1],['Fabriquer','KeyC',136,150,48,1],['Voir','KeyV',256,208,48,1]]
+ // en paysage l'écran peut être très bas (240 px) et on garde peu de boutons ; une hauteur négative place le bouton depuis le haut
+ // Grand Bruit : « Saut » valide aussi les menus, et Poing + Pied ensemble font le coup unique
+ 'grand-bruit':[['Poing','KeyJ',96,14,72],['Pied','KeyK',16,56,72],['Saut','Space',94,98,68],['Spécial','KeyL',16,140,58],['Pause','Escape',12,-8,44]],
+ // Kimi : pousser la croix à fond fait courir ; tout le reste est rangé derrière « Plus »
+ 'kimi':[['Sauter','Space',16,20,76],['Agir','KeyE',104,62,68],
+  ['Sac','KeyI',180,-60,48,1],['Friandise','KeyF',234,-60,48,1],['Journal','KeyJ',288,-60,48,1],['Carte','KeyM',342,-60,48,1],['Voir','KeyV',396,-60,48,1],
+  ['Décor','KeyB',180,-114,48,1],['Tourner','KeyR',234,-114,48,1],['Retirer','KeyX',288,-114,48,1],['Créer','KeyC',342,-114,48,1],['Retour','Escape',396,-114,48,1]]
 };
 const tenues=new Set();
 function touche(code,bas){
@@ -273,6 +277,7 @@ function manette(j){
  $('scene').classList.add('tactile');const haut=j.id==='mimi-et-bibi';
  $('scene').classList.add(haut?'portrait':'paysage');$('tourne').textContent=haut?'Tiens ton téléphone droit pour mieux jouer':'Tourne ton téléphone pour mieux jouer';
  $('retour').textContent='Accueil';
+ document.documentElement.requestFullscreen?.().then(()=>screen.orientation?.lock?.(j.id==='mimi-et-bibi'?'portrait':'landscape')).catch(()=>{});
  const pad=$('pad'), prendreDoigt=(b,sur,fin)=>{
   let doigt=null;
   b.addEventListener('pointerdown',e=>{e.preventDefault();doigt=e.pointerId;b.setPointerCapture?.(doigt);b.classList.add('on');sur(e)});
@@ -283,19 +288,19 @@ function manette(j){
  // la croix : on glisse le pouce, les diagonales marchent
  const croix=el('div','t');croix.id='croix';croix.setAttribute('aria-label','Se déplacer');
  const rond=el('i',''), fleches=el('u','');fleches.append(el('span','','◀'),el('span','','▶'));croix.append(el('b',''),fleches,rond);
- const diriger=(x,y)=>{touche('ArrowLeft',x<-.35);touche('ArrowRight',x>.35);touche('ArrowUp',y<-.35);touche('ArrowDown',y>.35);rond.style.transform=`translate(${x*36}px,${y*36}px)`};
+ const diriger=(x,y)=>{touche('ArrowLeft',x<-.35);touche('ArrowRight',x>.35);touche('ArrowUp',y<-.35);touche('ArrowDown',y>.35);if(j.id==='kimi')touche('ShiftLeft',Math.hypot(x,y)>.92);rond.style.transform=`translate(${x*36}px,${y*36}px)`};
  prendreDoigt(croix,e=>{const r=croix.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;const d=Math.max(1,Math.hypot(x,y));diriger(x/d,y/d)},()=>diriger(0,0));
  pad.replaceChildren(croix);
  const plus=[];
  for(const [nom,code,droite,bas,taille,cache] of MANETTES[j.id]){
   const b=el('button','t',nom);b.type='button';b.tabIndex=-1;
-  b.style.cssText=`right:calc(${droite}px + env(safe-area-inset-right));bottom:calc(${bas}px + env(safe-area-inset-bottom));width:${taille}px;height:${taille}px`;
+  b.style.cssText=`right:calc(${droite}px + env(safe-area-inset-right));${bas<0?`top:${-bas}px`:`bottom:calc(${bas}px + env(safe-area-inset-bottom))`};width:${taille}px;height:${taille}px`;
   prendreDoigt(b,()=>touche(code,true),()=>touche(code,false));pad.append(b);
   if(cache){b.hidden=true;plus.push(b)}
  }
  if(plus.length){
   const b=el('button','t','Plus');b.type='button';b.tabIndex=-1;
-  b.style.cssText='right:calc(16px + env(safe-area-inset-right));bottom:calc(244px + env(safe-area-inset-bottom));width:48px;height:48px';
+  b.style.cssText='right:calc(96px + env(safe-area-inset-right));top:8px;width:44px;height:44px';
   b.onclick=()=>{for(const x of plus)x.hidden=!x.hidden;b.textContent=plus[0].hidden?'Plus':'Moins'};pad.append(b);
  }
  if(j.id==='kimi')camera();
