@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <title>Mes jeux</title>
-<meta name="claude:search" content="Mes jeux : une salle de jeux personnelle dans le navigateur. Un carrousel plein écran, une image par jeu : on y lance Mimi et Bibi, un shoot'em up tout mignon en 3D vue de dessus à jouer en solo ou en duo, avec deux niveaux, des boss chats, une intro et une fin ; et Grand Bruit, un beat'em up 3D nantais ; et Kimi, un jeu tranquille en 3D : un village bâti sur le dos d'un géant. D'autres jeux peuvent s'y ajouter.">
+<meta name="claude:search" content="Mes jeux : une salle de jeux personnelle dans le navigateur. Un carrousel plein écran, une image par jeu : on y lance Mimi et Bibi, un shoot'em up tout mignon en 3D vue de dessus à jouer en solo ou en duo, avec cinq niveaux, des boss gourmands et des chats, une intro et une fin ; et Grand Bruit, un beat'em up 3D nantais ; et Kimi, un jeu tranquille en 3D : un village bâti sur le dos d'un géant. D'autres jeux peuvent s'y ajouter.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Urbanist:wght@300&display=swap" rel="stylesheet">
@@ -72,6 +72,7 @@ h1{position:absolute;z-index:3;left:clamp(20px,5vw,72px);top:22px;font-size:24px
 <style>
 #scene{position:fixed;inset:0;background:var(--fond);z-index:5}
 #canvas{display:block;width:100%;height:100%;outline:0}
+.mimi-et-bibi.tactile #outils{top:calc(64px + env(safe-area-inset-top))!important}
 #attente{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,520px);place-content:safe center;justify-items:center;gap:16px;overflow:auto;text-align:center;color:#fff;padding:24px 24px 76px;background:var(--fond) 50% 30%/cover}
 #annonce{width:100%;display:grid;gap:10px;justify-items:center;margin-top:12px;padding:18px;border-radius:20px;background:#100d1ce6;box-shadow:0 0 0 1px #ffffff26}
 #annonce img{width:min(220px,60%);aspect-ratio:16/10;object-fit:cover;border-radius:12px}
@@ -134,8 +135,8 @@ h1{position:absolute;z-index:3;left:clamp(20px,5vw,72px);top:22px;font-size:24px
 // peut arriver pendant la partie : la page la dépose dans /suite.pck, et le jeu la charge avec ProjectSettings.load_resource_pack.
 const VERSION='3';   // ne pas changer : pour mettre à jour un jeu, donner un nouveau nom à son fichier (…-v5.bin) et garder l'ancien en ligne au moins 10 minutes
 const JEUX=[
- {id:'mimi-et-bibi',nom:'Mimi et Bibi',texte:'Retrouve les étoiles emportées par deux chats qui adorent jouer. En solo ou en duo, au clavier.',
-  octets:5968272},
+ {id:'mimi-et-bibi',nom:'Mimi&Bibi',texte:'Cinq niveaux gourmands pour retrouver les étoiles emportées par deux chats. En solo ou en duo, au clavier ou à la manette.',
+  plein:true,fichier:'jeux/mimi-et-bibi-v4.bin',octets:11032456,pck:11723124},
  {id:'grand-bruit',nom:'Grand Bruit',texte:"La team de Nantes contre BigPig, à coups de poing, de pied et de basses. En solo ou en duo, au clavier ou à la manette.",
   logo:true,cadre:'50% 60%/cover',depart:'Balance terminée…',sauvegarde:'Grand Bruit 3D',
   // les deux lignes qui suivent sont écrites par un outil : la version ordinateur, puis la version téléphone (mêmes écrans, images plus petites, moins de mémoire)
@@ -151,7 +152,7 @@ const el=(b,c,x='')=>{const e=document.createElement(b);e.className=c;e.textCont
 const ACCENTS={'mimi-et-bibi':'#ff8fc0','grand-bruit':'#ff9f43','grand-bruit-retro':'#ffd60a','kimi':'#7fd1b9'};
 // Fiche de chaque jeu : âge conseillé (indicatif, pas un classement PEGI), genre, joueurs, commandes. À remplir pour chaque nouveau jeu.
 const FICHES={
- 'mimi-et-bibi':['Dès 4 ans','Aventure','Solo ou duo','Clavier'],
+ 'mimi-et-bibi':['Dès 4 ans','Aventure','Solo ou duo','Clavier ou manette'],
  'grand-bruit':['Dès 10 ans','Combat','Solo ou duo','Clavier ou manette'],
  'kimi':['Dès 7 ans','Exploration et jardinage','Solo','Clavier, souris ou manette'],
  'grand-bruit-retro':['Dès 10 ans','Combat rétro','Solo ou duo','Clavier']
@@ -351,6 +352,7 @@ function camera(){
 }
 async function lancer(j){
  choisi=true;
+ if(j.plein&&!TACTILE)document.documentElement.requestFullscreen?.()?.catch?.(()=>{});   // plein écran dès le clic
  $('scene').hidden=false;$('scene').className=j.id;bouge();document.querySelector('main').hidden=true;$('canvas').focus();annoncer(j);manette(j);
  try{
   const p=[moteur(),donnees(j)];
