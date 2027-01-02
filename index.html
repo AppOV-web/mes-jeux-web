@@ -4,6 +4,7 @@
 <title>Mes jeux</title>
 <meta name="claude:search" content="Mes jeux : une salle de jeux personnelle dans le navigateur. Un carrousel plein écran, une image par jeu : on y lance Mimi et Bibi, un shoot'em up tout mignon en 3D vue de dessus à jouer en solo ou en duo, avec deux niveaux, des boss chats, une intro et une fin ; et Grand Bruit, un beat'em up 3D nantais ; et Kimi, un jeu tranquille en 3D : un village bâti sur le dos d'un géant. D'autres jeux peuvent s'y ajouter.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Urbanist:wght@300&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--fond:#100d1c;--texte:#f7f5ff;--doux:#c9c4dd;--accent:#ff8fc0}
@@ -53,6 +54,13 @@ h1{position:absolute;z-index:3;left:clamp(20px,5vw,72px);top:22px;font-size:24px
  .infos{gap:10px}.fiche{gap:6px}.etiquettes span{font-size:12px;padding:5px 8px}
  #points{left:10px;right:10px;max-width:none;bottom:14px}#points button{flex:1 1 0}
 }
+/* Téléphone couché : tout tient dans la hauteur, sans avoir à descendre pour trouver « Jouer » */
+@media (max-height:520px) and (min-width:481px){
+ main{min-height:270px}h1{top:14px;font-size:20px}
+ .infos{top:auto;padding:56px 24px 78px;gap:10px;background:linear-gradient(#0000,#100d1cd9 45%,var(--fond))}.image{top:0;height:100%}
+ .titre{font-size:36px}.texte{display:none}.go{padding:13px 40px;font-size:18px}
+ #points{left:18px;right:auto;bottom:8px;gap:10px;max-width:calc(100% - 150px)}#points button{flex:0 0 84px}.fleche{bottom:14px}
+}
 </style>
 <main><h1>Mes jeux</h1>
 <div id="carrousel" role="region" aria-roledescription="carrousel" aria-label="Choix du jeu">
@@ -92,6 +100,20 @@ h1{position:absolute;z-index:3;left:clamp(20px,5vw,72px);top:22px;font-size:24px
 .tactile #outils button{background:#100d1c66;color:#fff;border:1px solid #ffffff59}
 .tactile #plein{display:none}
 .paysage.tactile #outils{top:48px}
+/* Grand Bruit sur téléphone : le jeu dit quand montrer les boutons (window.boutons) ; Spécial et Unique brillent quand ils sont prêts */
+.grand-bruit.tactile{touch-action:none;overscroll-behavior:none}
+.grand-bruit.tactile #canvas{touch-action:none}
+.grand-bruit.tactile #outils{top:max(8px,env(safe-area-inset-top));opacity:0!important;pointer-events:none}
+.grand-bruit.tactile.titre #outils,.grand-bruit.tactile:has(#attente:not([hidden])) #outils{opacity:1!important;pointer-events:auto}
+.grand-bruit:not(.combat) #pad,.manette-branchee #pad{display:none}
+.grand-bruit #pad .t{font-size:14px;border-width:2px}
+.grand-bruit #pad [data-c=KeyJ]{border-color:#ffd400;background:#ffd4002e}
+.grand-bruit #pad [data-c=KeyK]{border-color:#ff5ca8;background:#ff5ca82e}
+.grand-bruit #pad [data-c=KeyL],.grand-bruit #pad [data-c=KeyI]{opacity:.45;font-size:12px}
+.grand-bruit #pad [data-c].pret{opacity:1;color:#12081f;text-shadow:none;border-color:#fff;background:#2de2ffe6;box-shadow:0 0 16px #2de2ff}
+.grand-bruit #pad [data-c=KeyI].pret{background:#ffb02ee6;box-shadow:0 0 12px #ffb02e}
+.grand-bruit #croix::after{content:"";position:absolute;inset:-28px;border-radius:50%}   /* un pouce posé juste à côté compte aussi */
+.grand-bruit #pad .t.on{background:#fff;color:#12081f;text-shadow:none}
 @media (orientation:landscape){.paysage #croix{bottom:8px}}
 #tourne{position:absolute;top:max(64px,env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000;display:none;pointer-events:none}
 @media (orientation:portrait){.paysage #tourne{display:block}}
@@ -115,7 +137,10 @@ const JEUX=[
  {id:'mimi-et-bibi',nom:'Mimi et Bibi',texte:'Retrouve les étoiles emportées par deux chats qui adorent jouer. En solo ou en duo, au clavier.',
   octets:5968272},
  {id:'grand-bruit',nom:'Grand Bruit',texte:"La team de Nantes contre BigPig, à coups de poing, de pied et de basses. En solo ou en duo, au clavier ou à la manette.",
-  logo:true,cadre:'50% 60%/cover',depart:'Balance terminée…',sauvegarde:'Grand Bruit 3D',fichier:'jeux/grand-bruit-v12.bin',octets:17777936,pck:45304964,suite:{fichier:'jeux/grand-bruit-suite-v11.bin',octets:24028756}},
+  logo:true,cadre:'50% 60%/cover',depart:'Balance terminée…',sauvegarde:'Grand Bruit 3D',
+  // les deux lignes qui suivent sont écrites par un outil : la version ordinateur, puis la version téléphone (mêmes écrans, images plus petites, moins de mémoire)
+  fichier:'jeux/grand-bruit-v13.bin',octets:18131652,pck:46248984,suite:{fichier:'jeux/grand-bruit-suite-v12.bin',octets:24503776},
+  tel:{fichier:'jeux/grand-bruit-tel-v1.bin',octets:13825860,pck:41892616,suite:{fichier:'jeux/grand-bruit-tel-suite-v1.bin',octets:21178848}}},
  {id:'kimi',nom:'Kimi',texte:"Un village sur le dos d'un géant paisible : jardine, décore ta maison et pars rencontrer d'autres géants. En solo, au clavier et à la souris ou à la manette.",
   cadre:'60% 40%/cover',fichier:'jeux/kimi-v4.bin',octets:48109188,pck:66043372}
 ];
@@ -133,6 +158,8 @@ const FICHES={
 };
 const TACTILE=matchMedia('(pointer:coarse)').matches;
 if(TACTILE)for(const f of Object.values(FICHES)){f[2]='Solo';f[3]='Écran tactile'}
+if(TACTILE)for(const j of JEUX)if(j.tel)Object.assign(j,j.tel);   // un jeu qui a une version téléphone la prend à la place de l'autre
+window.telephone=TACTILE;   // lu par Grand Bruit au démarrage : un seul joueur, menus au doigt, textes plus gros
 const etiquettes=id=>{const e=el('span','etiquettes');for(const t of FICHES[id]||[])e.append(el('span','',t));return e};
 const CARTES={};   // nom et texte de chaque jeu, pour les annonces de l'écran de chargement
 function carte(c,id,nom,texte,cadre){
@@ -258,8 +285,8 @@ const oublier=nom=>new Promise(fin=>{
 const MANETTES={
  'mimi-et-bibi':[['Tirer','Space',16,26,84],['Bombe','KeyE',108,70,64],['Pause','Escape',16,190,52]],
  // en paysage l'écran peut être très bas (240 px) et on garde peu de boutons ; une hauteur négative place le bouton depuis le haut
- // Grand Bruit : « Saut » valide aussi les menus, et Poing + Pied ensemble font le coup unique
- 'grand-bruit':[['Poing','KeyJ',96,14,72],['Pied','KeyK',16,56,72],['Saut','Space',94,98,68],['Spécial','KeyL',16,140,58],['Pause','Escape',12,-8,44]],
+ // Grand Bruit : dans les menus on appuie directement sur l'image, les boutons ne servent que pour se battre
+ 'grand-bruit':[['Poing','KeyJ',98,12,76],['Pied','KeyK',14,50,76],['Saut','Space',182,14,62],['Unique','KeyI',104,96,62],['Spécial','KeyL',22,134,62],['II','Escape',12,-8,46]],
  // Kimi : pousser la croix à fond fait courir ; tout le reste est rangé derrière « Plus »
  'kimi':[['Sauter','Space',16,20,76],['Agir','KeyE',104,62,68],
   ['Sac','KeyI',180,-60,48,1],['Friandise','KeyF',234,-60,48,1],['Journal','KeyJ',288,-60,48,1],['Carte','KeyM',342,-60,48,1],['Voir','KeyV',396,-60,48,1],
@@ -295,7 +322,7 @@ function manette(j){
  for(const [nom,code,droite,bas,taille,cache] of MANETTES[j.id]){
   const b=el('button','t',nom);b.type='button';b.tabIndex=-1;
   b.style.cssText=`right:calc(${droite}px + env(safe-area-inset-right));${bas<0?`top:${-bas}px`:`bottom:calc(${bas}px + env(safe-area-inset-bottom))`};width:${taille}px;height:${taille}px`;
-  prendreDoigt(b,()=>touche(code,true),()=>touche(code,false));pad.append(b);
+  b.dataset.c=code;if(nom==='II')b.setAttribute('aria-label','Pause');prendreDoigt(b,()=>touche(code,true),()=>touche(code,false));pad.append(b);
   if(cache){b.hidden=true;plus.push(b)}
  }
  if(plus.length){
@@ -305,6 +332,15 @@ function manette(j){
  }
  if(j.id==='kimi')camera();
 }
+// Appelé par Grand Bruit à chaque changement : mode « combat », « menu » ou « titre », spéciale prête, coup unique prêt.
+window.boutons=(mode,spe,uni)=>{
+ const c=$('scene').classList;c.toggle('combat',mode==='combat');c.toggle('titre',mode==='titre');
+ if(mode!=='combat')for(const k of [...tenues])touche(k,false);   // rien ne reste enfoncé quand les boutons disparaissent
+ $('pad').querySelector('[data-c=KeyL]')?.classList.toggle('pret',!!spe);$('pad').querySelector('[data-c=KeyI]')?.classList.toggle('pret',!!uni);
+};
+// Une vraie manette branchée sur le téléphone : les boutons de l'écran s'effacent, et reviennent si on la débranche.
+const manettes=()=>$('scene').classList.toggle('manette-branchee',[...navigator.getGamepads?.()||[]].some(Boolean));
+addEventListener('gamepadconnected',manettes);addEventListener('gamepaddisconnected',manettes);
 // Caméra de Kimi au doigt : le jeu ne tourne la caméra que si la souris est « capturée » ; on le lui fait croire pendant qu'on glisse sur l'image.
 function camera(){
  const c=$('canvas');let doigts=0;
